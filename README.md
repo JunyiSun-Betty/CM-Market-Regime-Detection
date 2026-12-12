@@ -30,11 +30,8 @@ The client loads the complete history, so select date ranges after the fetch. Ke
 
 ## Prepare BTC for regime models
 
-Run:
-
-```powershell
-python .\preprocess_btc.py
-```
+From the `data_preprocessing` folder, run the notebook `preprocess_btc.ipynb` top to bottom
+(it reads the API key from `.env` through `crypto_matter.py`).
 
 This writes `data/btc_daily_preprocessed.csv` with one row per calendar day. It joins
 the API's `Close`, `Market_cap`, and `Trade_volume` series by `CreationDate`.
@@ -49,3 +46,24 @@ standard deviation of 30 consecutive daily log returns times `sqrt(365)`.
 `drawdown_from_30d_peak` is current close divided by the maximum close in
 the last 30 consecutive calendar days, minus one. Rolling features stay blank
 until their complete windows are available. No missing prices are filled.
+
+## Fix dates and fill gaps (input for `regime_lstm`)
+
+```powershell
+python .\fix_cm_dates.py --fill-from-yahoo
+```
+
+This reads `data/btc_daily_preprocessed.csv` and `data/btc_yahoo_daily.csv` (a saved
+Yahoo Finance BTC-USD daily history) and writes `data/btc_daily_date_fixed_filled.csv`,
+the input of `regime_lstm/label_regimes.py`. It does two things:
+
+- From 2018-01-28 to 2023-11-22, CryptoMatter labels each close one day late (the
+  00:00 UTC snapshot carries the date it was taken). The script moves those values one
+  day earlier and recomputes the derived columns.
+- A date with no valid CryptoMatter close gets Yahoo's close for that date, scaled to
+  CryptoMatter's price level. Dates before Yahoo's history (2014-09-17) stay blank.
+  `close_raw` keeps the API value; `close_source` records where each close came from.
+
+Without `--fill-from-yahoo` it applies only the date fix and writes
+`data/btc_daily_date_fixed.csv`. The evidence for the date shift comes from
+`check_cm_dates.py` on the `paper2-mainak` branch.
