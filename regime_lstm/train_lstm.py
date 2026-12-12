@@ -8,18 +8,25 @@ Runs:    lambda in {0, 0.25, 0.5, 0.75, 1} x 5 seeds. Each run keeps the epoch w
          the best validation macro-F1. The test set is NOT used here.
 
 Validation metrics
-- macro_f1:       macro-averaged F1 over Low / High / Distress, all validation days
+- macro_f1:         macro-averaged F1 over the classes that occur in the true labels
+                    (the test period has no Distress, so it would otherwise score 0)
+- f1_Low / f1_High / f1_Distress: per-class F1 (NaN when the class does not occur)
 - accuracy
-- switch_recall:  share of true switch days (target regime != today's regime)
-                  where the model predicted the new regime correctly
-- false_switch:   share of non-switch days where the model predicted a change
+- switch_recall:    share of true switch days (target regime != today's regime)
+                    where the model predicted the new regime correctly
+- switch_precision: share of predicted switches (prediction != today's regime)
+                    that were correct (the regime did switch, to that regime)
+- switch_f1:        F1 of the two above; 0 for a model that never predicts a switch
+- false_switch:     share of non-switch days where the model predicted a change
 - baseline "persistence" = predict that tomorrow's regime equals today's.
 
 Keras' LSTM(activation="relu") replaces the cell's tanh with ReLU; PyTorch's nn.LSTM
 always uses tanh, so the cell is written out here to match the paper.
 
-Usage (from the repo root, after build_dataset.py):
-    python regime_lstm/train_lstm.py
+Usage (from the repo root, after build_dataset.py for that feature set):
+    python regime_lstm/train_lstm.py --features base
+    python regime_lstm/train_lstm.py --features regime
+Reads outputs/lstm_dataset_<features>.npz, writes outputs/step3_training_<features>/.
 """
 from __future__ import annotations
 
@@ -78,13 +85,32 @@ class RegimeLSTM(nn.Module):
 
 
 def metrics(y: np.ndarray, pred: np.ndarray, prev: np.ndarray) -> dict:
-    sw = y != prev
-    return {
-        "macro_f1": f1_score(y, pred, labels=[0, 1, 2], average="macro", zero_division=0),
+    sw = y != prev            # true switch days: tomorrow's regime differs from today's
+    pred_sw = pred != prev    # days on which the model predicts a change
+    # A correct switch call: a change was predicted and it is the right new regime.
+    # (pred == y and pred != prev imply y != prev, so every hit is a true switch day.)
+    hits = int((pred_sw & (pred == y)).sum())
+    n_sw, n_pred_sw = int(sw.sum()), int(pred_sw.sum())
+
+    # Macro-F1 only over classes that actually occur in y; an absent class
+    # (Distress in the test period) would otherwise add an F1 of 0 to the average.
+    present = sorted(np.unique(y).tolist())
+    per_class = f1_score(y, pred, labels=[0, 1, 2], average=None, zero_division=0)
+
+    out = {
+        "macro_f1": f1_score(y, pred, labels=present, average="macro", zero_division=0),
         "accuracy": accuracy_score(y, pred),
-        "switch_recall": float((pred[sw] == y[sw]).mean()) if sw.any() else float("nan"),
+        "switch_recall": hits / n_sw if n_sw else float("nan"),
+        # Undefined (NaN) when the model never predicts a switch, e.g. persistence
+        "switch_precision": hits / n_pred_sw if n_pred_sw else float("nan"),
+        # 2*hits / (true + predicted switches): equals the F1 of recall and precision,
+        # and is 0 rather than NaN when no switch is predicted
+        "switch_f1": 2 * hits / (n_sw + n_pred_sw) if (n_sw + n_pred_sw) else float("nan"),
         "false_switch": float((pred[~sw] != prev[~sw]).mean()),
     }
+    for g, c in enumerate(CLASSES):
+        out[f"f1_{c}"] = float(per_class[g]) if (y == g).any() else float("nan")
+    return out
 
 
 def predict_proba(model: nn.Module, X: torch.Tensor) -> np.ndarray:
@@ -130,14 +156,17 @@ def train_one(data, lam: float, seed: int):
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default=str(HERE / "outputs" / "lstm_dataset.npz"))
-    parser.add_argument("--out", default=str(HERE / "outputs" / "step3_training"))
+    # --features picks the dataset and output folder; --data / --out override them
+    parser.add_argument("--features", choices=["base", "regime"], default="base")
+    parser.add_argument("--data", default=None)
+    parser.add_argument("--out", default=None)
     args = parser.parse_args()
-    out = Path(args.out)
+    data_path = args.data or HERE / "outputs" / f"lstm_dataset_{args.features}.npz"
+    out = Path(args.out or HERE / "outputs" / f"step3_training_{args.features}")
     (out / "models").mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
 
-    data = dict(np.load(args.data))
+    data = dict(np.load(data_path))
     yva, prev_va = data["y_validation"], data["prev_validation"]
     Xva = torch.tensor(data["X_validation"])
 
@@ -149,6 +178,7 @@ def main() -> None:
             curves.append(hist.assign(**{"lambda": lam, "seed": seed}))
             print(f"lambda={lam:<4} seed={seed} best epoch {best['epoch']:>3}  "
                   f"macroF1 {best['macro_f1']:.3f}  switch recall {best['switch_recall']:.3f}  "
+                  f"switch F1 {best['switch_f1']:.3f}  "
                   f"false switch {best['false_switch']:.3f}", flush=True)
             if lam not in best_per_lambda or best["macro_f1"] > best_per_lambda[lam][1]["macro_f1"]:
                 best_per_lambda[lam] = (seed, best, model)
@@ -157,11 +187,15 @@ def main() -> None:
     runs.to_csv(out / "runs.csv", index=False)
     pd.concat(curves).to_csv(out / "training_curves.csv", index=False)
 
-    agg = runs.groupby("lambda")[["macro_f1", "accuracy", "switch_recall", "false_switch", "epoch"]]
+    # Mean and std over seeds for each lambda; per-class F1 is left to runs.csv
+    cols = ["macro_f1", "accuracy", "switch_recall", "switch_precision", "switch_f1",
+            "false_switch", "epoch"]
+    agg = runs.groupby("lambda")[cols]
     summary = agg.mean().round(3).add_suffix("_mean").join(agg.std().round(3).add_suffix("_std"))
     base = metrics(yva, prev_va, prev_va)
 
-    lines = ["Validation results (mean and std over 5 seeds, best epoch per run)", "",
+    lines = [f"Dataset: {Path(data_path).name}", "",
+             "Validation results (mean and std over 5 seeds, best epoch per run)", "",
              summary.to_string(), "",
              "Persistence baseline (tomorrow = today): " +
              ", ".join(f"{k} {v:.3f}" for k, v in base.items()), ""]
@@ -181,7 +215,8 @@ def main() -> None:
     text = "\n".join(lines)
     (out / "validation_summary.txt").write_text(text + "\n", encoding="utf-8")
     (out / "config.json").write_text(json.dumps(
-        {"hidden": HIDDEN, "dropout": DROPOUT, "lr": LR, "batch": BATCH, "epochs": EPOCHS,
+        {"dataset": Path(data_path).name, "n_inputs": int(data["X_train"].shape[2]),
+         "hidden": HIDDEN, "dropout": DROPOUT, "lr": LR, "batch": BATCH, "epochs": EPOCHS,
          "lambdas": LAMBDAS, "seeds": SEEDS, "selection": "best validation macro-F1"}, indent=2))
     print(text)
 

@@ -1,7 +1,10 @@
 """Step 2: build LSTM inputs from the step-1 regime labels.
 
-- Inputs: log_return, volatility_30d_annualized, drawdown_from_30d_peak only
-  (no regime history as input).
+- Two input sets (--features):
+    base    log_return, volatility_30d_annualized, drawdown_from_30d_peak (3 per day)
+    regime  the same 3 + a one-hot of that day's regime (Low, High, Distress), as in
+            the paper's Table 8 (6 per day). The regime on day t is known at the
+            close of day t, so it uses no future information.
 - Window: features on days t-2, t-1, t  ->  target = regime on day t+1.
 - A sample belongs to the split of its TARGET day (train <= 2021-12-31,
   validation 2022-2023, test 2024+). Windows may use earlier days' features,
@@ -16,9 +19,14 @@
   Note: the printed Eq. 2 omits the indicator on t; without it every day of a
   class would get the same weight and switches would not be emphasised, which
   contradicts the paper's text, so the indicator is included here.
+  The weights are saved as computed (not rescaled). Their mean falls from 3 at
+  lambda 0 to about 0.08 at lambda 1; Adam's per-parameter step scaling makes
+  training almost insensitive to that, but loss values are not comparable across lambda.
 
 Usage (from the repo root, after label_regimes.py):
-    python regime_lstm/build_dataset.py
+    python regime_lstm/build_dataset.py --features base
+    python regime_lstm/build_dataset.py --features regime
+Writes outputs/lstm_dataset_<features>.npz, dataset_summary_<features>.txt, scaler.json.
 Defaults: --labels regime_lstm/outputs/btc_regimes.csv, --out regime_lstm/outputs
 """
 from __future__ import annotations
@@ -57,6 +65,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--labels", default=str(HERE / "outputs" / "btc_regimes.csv"))
     parser.add_argument("--out", default=str(HERE / "outputs"))
+    parser.add_argument("--features", choices=["base", "regime"], default="base")
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -68,6 +77,16 @@ def main() -> None:
     mean = df.loc[train_rows, FEATURES].mean()
     std = df.loc[train_rows, FEATURES].std(ddof=0)
     X_all = ((df[FEATURES] - mean) / std).to_numpy(dtype=np.float32)
+    # Names of the per-day inputs, in column order (saved in the npz for LIME labels later)
+    input_names = list(FEATURES)
+    if args.features == "regime":
+        # Add each day's own regime as 3 columns: Low -> [1,0,0], High -> [0,1,0],
+        # Distress -> [0,0,1]. 0/1 columns are left unstandardised.
+        # In a window t-2..t the last step holds the regime on day t (= prev_*),
+        # which is known at the close of day t, so nothing from day t+1 leaks in.
+        one_hot = np.eye(len(CLASSES), dtype=np.float32)[label]
+        X_all = np.concatenate([X_all, one_hot], axis=1)
+        input_names += [f"regime_{c}" for c in CLASSES]
 
     # sample i: window ends at day t = i + WINDOW - 1, target day t + 1
     X, y, prev, tdate, split = [], [], [], [], []
@@ -96,12 +115,17 @@ def main() -> None:
         arrays[f"date_{name}"] = tdate[m].astype(str)
     for lam, w in weights.items():
         arrays[f"w_train_lambda_{lam}"] = w.astype(np.float32)
-    np.savez(out / "lstm_dataset.npz", **arrays)
+    arrays["input_names"] = np.array(input_names)
+    # One file per feature set, so both can be trained and compared side by side
+    np.savez(out / f"lstm_dataset_{args.features}.npz", **arrays)
+    # The scaler covers the 3 numeric features only, so it is the same for both sets
     (out / "scaler.json").write_text(json.dumps(
         {"features": FEATURES, "mean": mean.tolist(), "std": std.tolist()}, indent=2))
 
     # Summary
-    lines = [f"Window {WINDOW} days x {len(FEATURES)} features; target = next-day regime", ""]
+    header = (f"Feature set '{args.features}': window {WINDOW} days x {len(input_names)} inputs "
+              f"({', '.join(input_names)}); target = next-day regime")
+    lines = [header, ""]
     rows = []
     for name in ["train", "validation", "test"]:
         m = split == name
@@ -120,12 +144,16 @@ def main() -> None:
         for g, c in enumerate(CLASSES):
             r[f"{c} no-switch"] = w[(ytr == g) & ~swtr].mean() if ((ytr == g) & ~swtr).any() else np.nan
             r[f"{c} switch"] = w[(ytr == g) & swtr].mean() if ((ytr == g) & swtr).any() else np.nan
+        # Overall scale of this lambda's weights (3 at lambda 0, ~0.08 at lambda 1),
+        # shown so the training-loss scale can be read correctly across lambdas
+        r["mean weight"] = w.mean()
         r["share of total weight on switch days"] = w[swtr].sum() / w.sum()
         wrows.append(r)
     lines += ["Eq. 2 weights per training sample (mean by target class and switch status):",
               pd.DataFrame(wrows).round(3).to_string(index=False)]
     summary = "\n".join(lines)
-    (out / "dataset_summary.txt").write_text(summary + "\n", encoding="utf-8")
+    # One summary per feature set, next to its npz
+    (out / f"dataset_summary_{args.features}.txt").write_text(summary + "\n", encoding="utf-8")
     print(summary)
 
 

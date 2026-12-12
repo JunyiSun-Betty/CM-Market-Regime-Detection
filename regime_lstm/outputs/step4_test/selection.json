@@ -1,0 +1,7 @@
+{
+  "features": "regime",
+  "lambda": 0.75,
+  "rule": "highest mean validation switch_f1 among configurations with macro-F1 >= 0.946 (persistence - 0.02)",
+  "best_seed": 0,
+  "macro_f1_margin": 0.02
+}

@@ -1,4 +1,6 @@
 {
+  "dataset": "lstm_dataset_regime.npz",
+  "n_inputs": 6,
   "hidden": 18,
   "dropout": 0.4,
   "lr": 0.0003,

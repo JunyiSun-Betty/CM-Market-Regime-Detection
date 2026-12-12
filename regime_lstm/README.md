@@ -7,12 +7,16 @@ out of scope.
 
 ## Run
 
-From the repo root (`CM-Market-Regime-Detection/`), with pandas, numpy and matplotlib installed (step 3 also needs torch and scikit-learn):
+From the repo root (`CM-Market-Regime-Detection/`), with the project `.venv`
+(pandas, numpy, matplotlib, torch CPU, scikit-learn, lime):
 
 ```powershell
-python regime_lstm/label_regimes.py    # step 1: regime labels + plot
-python regime_lstm/build_dataset.py    # step 2: LSTM inputs + loss weights
-python regime_lstm/train_lstm.py       # step 3: train 5 lambdas x 5 seeds (~6 min on CPU, needs torch + scikit-learn)
+.venv\Scripts\python regime_lstm/label_regimes.py                    # step 1: regime labels + plot
+.venv\Scripts\python regime_lstm/build_dataset.py --features base     # step 2: 3 price features
+.venv\Scripts\python regime_lstm/build_dataset.py --features regime   # step 2: + regime history
+.venv\Scripts\python regime_lstm/train_lstm.py --features base        # step 3: 5 lambdas x 5 seeds (~6 min on CPU)
+.venv\Scripts\python regime_lstm/train_lstm.py --features regime
+.venv\Scripts\python regime_lstm/evaluate_test.py                     # step 4: selection, test, LIME
 ```
 
 Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go to `regime_lstm/outputs/`.
@@ -22,9 +26,9 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
 | Step | Script | Status |
 | --- | --- | --- |
 | 1. Label regimes | `label_regimes.py` | Done |
-| 2. Build LSTM inputs and Eq. 2 weights | `build_dataset.py` | Done |
-| 3. Train LSTM for each λ, evaluate on validation | `train_lstm.py` | Done (3-day window). LSTM is below the persistence baseline; see results |
-| 4. Final test and LIME | — | Not started |
+| 2. Build LSTM inputs and Eq. 2 weights | `build_dataset.py` | Done, two feature sets (`base`, `regime`) |
+| 3. Train LSTM for each λ, evaluate on validation | `train_lstm.py` | Done for both feature sets; see results |
+| 4. Select on validation, final test, LIME | `evaluate_test.py` | Done; see step 4 results |
 
 ## Decisions so far
 
@@ -49,7 +53,11 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
 - The zone is saved in the `zone` column next to `regime`.
 
 **LSTM inputs (step 2)**
-- Features: `log_return`, `volatility_30d_annualized`, `drawdown_from_30d_peak` only (no regime history as input).
+- Two input sets, compared on validation:
+  - `base`: `log_return`, `volatility_30d_annualized`, `drawdown_from_30d_peak` (3 per day).
+  - `regime`: the same 3 plus a one-hot of that day's regime (6 per day), as in the paper's Table 8
+    (`Low_t-0`, `Distress_t-1`, …). The regime on day t is known at the close of day t, so no look-ahead.
+  - The paper's on-chain metadata (Table 1) is not available from the CryptoMatter API and is not used.
 - Window: days t−2, t−1, t → target = regime on day t+1 (paper Table 3 / Fig. 2 / Table 8).
 - A sample belongs to the split of its target day.
 - Standardization uses the mean and std of training rows only (`outputs/scaler.json`).
@@ -57,6 +65,9 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
   `w = (1−λ)·T/n_class + λ·S/n_switch_class · I{switch}`.
   The printed Eq. 2 has no switch indicator on the second term; without it switch days get no extra weight,
   which contradicts the paper's text, so the indicator is included.
+- The weights are saved as computed, not rescaled. Their mean falls from 3.0 (λ = 0) to 0.08 (λ = 1);
+  Adam scales each update by the gradient's own size, so this barely affects training, but
+  training-loss values are not comparable across λ.
 
 ## Results so far
 
@@ -82,20 +93,66 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
 Model: LSTM(18, ReLU cell) → Dense(18, ReLU) → Dropout 0.4 → Dense(3, softmax); Adam lr 3e-4,
 batch 32, 100 epochs, Eq. 2 weighted cross-entropy; best epoch by validation macro-F1; 5 seeds per λ.
 
-| Model | Macro-F1 | Accuracy | Switches caught | Days with a false switch |
-| --- | --- | --- | --- | --- |
-| Persistence (tomorrow = today) | 0.966 | 0.977 | 0 of 17 | 0% |
-| LSTM λ = 0 | 0.865 ± 0.004 | 0.911 | 39% | 7.6% |
-| LSTM λ = 0.25 | 0.863 ± 0.003 | 0.911 | 44% | 7.8% |
-| LSTM λ = 0.5 | 0.861 ± 0.005 | 0.909 | 40% | 7.9% |
-| LSTM λ = 0.75 | 0.855 ± 0.008 | 0.904 | 41% | 8.4% |
-| LSTM λ = 1 | 0.475 ± 0.181 | 0.514 | 57% | 48.7% |
+Metrics: macro-F1 over the classes present; switch recall = share of the 17 true switches predicted
+correctly; switch precision = share of predicted switches that were correct; switch F1 combines the two
+(0 for a model that never predicts a switch); false switch = share of non-switch days with a predicted change.
+Mean ± std over 5 seeds.
 
-- With 3 features only, the LSTM cannot see the current regime. Because of the buffer zones the label
-  depends on history, so the same feature values can belong to different regimes. The most common
-  error is predicting Distress on Low days (28 of 480).
-- λ between 0 and 0.75 makes little difference; λ = 1 trains on the 78 switch samples only and is unstable.
-- The test set has not been used.
+| Model | Macro-F1 | Switch recall | Switch precision | Switch F1 | False switch |
+| --- | --- | --- | --- | --- | --- |
+| Persistence (tomorrow = today) | 0.966 | 0 | — | 0 | 0% |
+| `base` λ = 0 | 0.865 ± 0.004 | 0.39 | 0.11 | 0.168 | 7.6% |
+| `base` λ = 0.25 | 0.863 ± 0.003 | 0.44 | 0.12 | 0.184 | 7.8% |
+| `base` λ = 0.5 | 0.861 ± 0.005 | 0.40 | 0.11 | 0.169 | 7.9% |
+| `base` λ = 0.75 | 0.855 ± 0.008 | 0.41 | 0.10 | 0.166 | 8.4% |
+| `base` λ = 1 | 0.475 ± 0.181 | 0.57 | 0.03 | 0.063 | 48.7% |
+| `regime` λ = 0 | 0.966 ± 0.001 | 0.01 | 0.50* | 0.021 | 0.0% |
+| `regime` λ = 0.25 | 0.966 ± 0.001 | 0.01 | 0.25* | 0.021 | 0.1% |
+| `regime` λ = 0.5 | 0.967 ± 0.002 | 0.04 | 0.46* | 0.063 | 0.1% |
+| `regime` λ = 0.75 | 0.966 ± 0.001 | 0.07 | 0.30 | 0.113 | 0.4% |
+| `regime` λ = 1 | 0.222 ± 0.113 | 0.64 | 0.02 | 0.041 | 75.4% |
+
+\* averaged over the seeds that predicted at least one switch.
+
+- `base`: without the current regime the LSTM cannot tell which side of a buffer zone it is on, so it
+  calls many false switches (about 54 of 713 normal days); most of its predicted switches are wrong.
+- `regime`: with the regime history it learns persistence (macro-F1 equal to the baseline) and only
+  rarely predicts a switch. Raising λ from 0 to 0.75 slowly trades a few false switches for a few
+  caught switches (λ = 0.75: about 1.2 of 17 caught, 0.4% false switches).
+- λ = 1 trains on the 78 switch samples only and is unstable for both sets.
+
+### Selection rule for the final model (fixed before the test set is used)
+
+Among all 10 configurations (2 feature sets × λ ∈ {0, 0.25, 0.5, 0.75, 1}), keep those whose mean
+validation macro-F1 is at least persistence − 0.02 (= 0.946). Pick the one with the highest mean
+validation switch F1. If none qualifies, pick the highest mean validation macro-F1.
+`evaluate_test.py` applies this rule mechanically. With the results above it picks **`regime`, λ = 0.75**.
+The 5 seeds of that configuration are evaluated once on the test set; the best-validation seed is used
+for the confusion matrix, the plot and LIME.
+
+## Step 4 results (test 2024-01-01 to 2026-10-31, 1,035 days, 12 switches)
+
+Chosen model: `regime`, λ = 0.75. The 5 seeds were retrained and reproduce step 3 exactly
+(same best epoch and validation macro-F1). The test period has only Low and High days, so macro-F1
+is over those two classes.
+
+| Model | Macro-F1 | Accuracy | Switches caught | Switch F1 | False switch |
+| --- | --- | --- | --- | --- | --- |
+| Persistence | 0.981 | 0.988 | 0 of 12 | 0 | 0% |
+| LSTM `regime` λ = 0.75 (5 seeds) | 0.973 ± 0.004 | 0.983 ± 0.002 | 0 of 12 | 0 | 0.5% ± 0.2% |
+
+- The LSTM catches none of the 12 test switches and adds a few false ones (best seed: 5 false switches,
+  4 of them to Distress during the February 2026 sell-off; Distress never occurs in the test labels).
+  It is slightly below persistence on every metric.
+- So with the 3 price features + regime history, the model learns persistence and cannot
+  anticipate switches out of sample. The paper's Table 4 F1 of 1.000 at λ = 0.5 is not reproduced;
+  the paper does not define which F1 it reports, and it also used on-chain metadata.
+- LIME (average |weight| rank over all test windows, 1 = most influential; `outputs/step4_test/lime_average_rank.csv`):
+  - Low and High: today's regime dominates (`regime_High_t-0` average rank 1.0 for High;
+    `regime_Low_t-0` 2.8 and `volatility_t-0` 3.1 for Low).
+  - Distress: 30-day volatility dominates (`volatility_t-0` 1.5, `volatility_t-1` 2.5), then regime history.
+  - Daily return and drawdown rank low for all classes.
+  This matches the paper's Table 8, where `vol_t-0` and the regime of day t-0 also rank highest.
 
 ## Outputs
 
@@ -104,11 +161,17 @@ batch 32, 100 epochs, Eq. 2 weighted cross-entropy; best epoch by validation mac
 | `outputs/btc_regimes.csv` | Date, close, 3 features, p_σ, p_r, p_d, Table 2 zone, regime, switch flag, split |
 | `outputs/btc_regimes.png` | BTC price colored by regime, split boundaries dashed |
 | `outputs/regime_summary.txt` | Regime counts, switches and run lengths per split |
-| `outputs/lstm_dataset.npz` | `X_*` (n×3×3), `y_*` (0 Low, 1 High, 2 Distress), `prev_*` (regime on day t), `date_*` (target dates), `w_train_lambda_*` |
+| `outputs/lstm_dataset_<set>.npz` | `X_*` (n×3×3 for `base`, n×3×6 for `regime`), `y_*` (0 Low, 1 High, 2 Distress), `prev_*` (regime on day t), `date_*` (target dates), `w_train_lambda_*`, `input_names` |
 | `outputs/scaler.json` | Training mean and std per feature |
-| `outputs/dataset_summary.txt` | Sample counts and weight table |
-| `outputs/step3_training/validation_summary.txt` | Mean/std per λ, baseline, confusion matrices |
-| `outputs/step3_training/runs.csv` | Best epoch and metrics for each of the 25 runs |
-| `outputs/step3_training/training_curves.csv` | Loss and validation metrics per epoch per run |
-| `outputs/step3_training/models/*.pt` | Best-seed weights per λ (PyTorch state_dict) |
-| `outputs/step3_training/config.json` | Hyperparameters |
+| `outputs/dataset_summary_<set>.txt` | Sample counts and weight table |
+| `outputs/step3_training_<set>/validation_summary.txt` | Mean/std per λ, baseline, confusion matrices |
+| `outputs/step3_training_<set>/runs.csv` | Best epoch and metrics for each of the 25 runs |
+| `outputs/step3_training_<set>/training_curves.csv` | Loss and validation metrics per epoch per run |
+| `outputs/step3_training_<set>/models/*.pt` | Best-seed weights per λ (PyTorch state_dict) |
+| `outputs/step3_training_<set>/config.json` | Dataset and hyperparameters |
+| `outputs/step4_test/test_summary.txt` | Selection table, chosen model, test metrics vs persistence, confusion matrices, LIME top 10 |
+| `outputs/step4_test/test_runs.csv` | Test metrics per seed, with a check that each seed reproduces step 3 |
+| `outputs/step4_test/test_predictions.csv` | Per test day: true, today's and predicted regime (best-validation seed) |
+| `outputs/step4_test/test_regimes.png` | Test-period price coloured by defined vs predicted regime |
+| `outputs/step4_test/lime_average_rank.csv` | Average LIME rank of every input × day per class (paper Table 8) |
+| `outputs/step4_test/selection.json`, `*.pt` | Chosen configuration and its best-validation model |
