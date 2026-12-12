@@ -36,14 +36,17 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
 - p_σ = percentile rank of `volatility_30d_annualized`; p_r = percentile rank of the 1-day `log_return`.
 - Percentile cutoffs come from the training period (2014-04-28 to 2021-12-31) only and are applied to every day.
 - p_d = (p_σ + 1 − p_r) / 2.
-- Rules (paper Table 2), checked in this order each day:
+- Each day is first placed in a paper Table 2 zone, checked in this order:
   1. p_d > 0.85 → Distress
   2. p_σ < 0.3 → Low
-  3. 0.4 < p_σ ≤ 0.6 → High
-  4. otherwise (buffer 1: 0.3 ≤ p_σ ≤ 0.4; buffer 2: p_σ > 0.6 and p_d ≤ 0.85) → keep the previous day's regime.
-  A buffer zone is not a regime; the label stays until another regime is properly reached.
+  3. 0.3 ≤ p_σ ≤ 0.4 → Buffer 1 (Table 2 says 0.3 < p_σ; p_σ = 0.3 exactly is put here)
+  4. 0.4 < p_σ ≤ 0.6 → High
+  5. 0.6 < p_σ ≤ 0.7, or p_d ≤ 0.85 → Buffer 2 (the "or" covers p_σ > 0.7 without distress)
+- Low, High and Distress days take that regime. A buffer zone is not a regime: on a buffer day
+  the previous day's regime is kept until another regime is properly reached.
   p_d > 0.85 is only possible when p_σ > 0.7, so Distress never conflicts with Low or High.
 - If the very first day is in a buffer, it gets Low when p_σ ≤ 0.5, else High.
+- The zone is saved in the `zone` column next to `regime`.
 
 **LSTM inputs (step 2)**
 - Features: `log_return`, `volatility_30d_annualized`, `drawdown_from_30d_peak` only (no regime history as input).
@@ -64,6 +67,9 @@ Input: `data_preprocessing/data/btc_daily_date_fixed_filled.csv`. All outputs go
 | Test | 1,035 | 845 | 190 | 0 | 12 |
 
 - Typical regime run lasts 24–35 days; only 4 runs last a single day.
+- Zones over all 4,570 days: Low 2,018, Buffer 2 1,158, High 747, Buffer 1 455, Distress 192.
+  820 of the 1,158 Buffer 2 days have p_σ > 0.7 without distress; on those days the previous
+  regime carries over, even when it is Low.
 - Distress is persistent because buffer 2 keeps it while volatility stays high (e.g. much of 2017).
   This follows the paper's rule as written.
 - The test period has no Distress days: BTC volatility is lower since 2024 (median 0.43 vs 0.62 in training),
@@ -95,7 +101,7 @@ batch 32, 100 epochs, Eq. 2 weighted cross-entropy; best epoch by validation mac
 
 | File | Contents |
 | --- | --- |
-| `outputs/btc_regimes.csv` | Date, close, 3 features, p_σ, p_r, p_d, regime, switch flag, split |
+| `outputs/btc_regimes.csv` | Date, close, 3 features, p_σ, p_r, p_d, Table 2 zone, regime, switch flag, split |
 | `outputs/btc_regimes.png` | BTC price colored by regime, split boundaries dashed |
 | `outputs/regime_summary.txt` | Regime counts, switches and run lengths per split |
 | `outputs/lstm_dataset.npz` | `X_*` (n×3×3), `y_*` (0 Low, 1 High, 2 Distress), `prev_*` (regime on day t), `date_*` (target dates), `w_train_lambda_*` |
