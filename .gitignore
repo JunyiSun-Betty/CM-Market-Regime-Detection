@@ -2,7 +2,6 @@
 .env
 __pycache__/
 *.py[cod]
-preprocess_btc.py
 data_preprocessing/test_crypto_matter.py
 # Crypto Matter data stays out of git (rebuild with data_preprocessing/prepare_coin.py);
 # files tracked before this rule stay tracked

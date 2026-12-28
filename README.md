@@ -44,7 +44,6 @@ header. Supported series: `Close`, `Market_cap`, `Trade_volume`, each loaded as 
 | `prepare_coin.py` | Per-coin files for BTC, ETH, LTC, XMR: `python prepare_coin.py --coin eth` (`--find-snapshot-days` rebuilds `data/snapshot_days.csv`) |
 | `coins.json` | Per-coin settings: Crypto Matter id, Yahoo ticker, file paths, one-day-late period, start date |
 | `explore_coin_data.ipynb` | Exploration of one coin's data, step by step, with plots |
-| `explore_volume_features.ipynb` | Exploration of volume features (Paper 3) |
 
 What the date fix does: from 2018-01-28 until November 2023 Crypto Matter labels each close one day late
 (the 00:00 UTC snapshot carries the date it was taken). The fix moves those values one day earlier and

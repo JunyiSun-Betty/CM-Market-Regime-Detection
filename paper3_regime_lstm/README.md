@@ -37,6 +37,7 @@ Each step is also a script that runs on its own, e.g. `python paper3_regime_lstm
 | `train_lstm.py` | 3. train 5 λ × 5 seeds per input set, score on validation | `lstm_dataset_<set>.npz` | `step3_training_<set>/` |
 | `evaluate_test.py` | 4. pick the model on validation, test it once, LIME | `step3_training_*/` | `step4_test/` (`base`, `regime`), `step4_test_base_regime_mech/` |
 | `compare_coins.py` | 5. tables across coins: persistence, forecaster, own and pooled LSTM | `step4_test*/`, `mechanical_test.json` | `outputs/coin_comparison*.txt/.csv` |
+| `explore_regimes.ipynb`, `explore_volume_features.ipynb` | exploration (see below) | regimes CSV, forecaster CSV, coin data | nothing |
 
 ```
 data_preprocessing/prepare_coin.py -> coin data file
@@ -88,14 +89,16 @@ Limits:
   (`data_preprocessing/prepare_coin.py --find-snapshot-days`). This changed 111 BTC regime labels (2.4%) and the BTC
   switches from 78/17/12 to 76/17/14 (train/validation/test).
 
-### Data exploration notebooks
+### Exploration notebooks
 
-Two notebooks in `data_preprocessing/` show the data behind these steps, with all plots saved (open them
-from that folder; they import the functions of `prepare_coin.py` and write nothing):
-- `explore_coin_data.ipynb` (set `COIN`): raw Crypto Matter against Yahoo, the one-day date shift and how its
-  period is found, the 21 snapshot days, the Yahoo fill, the three features, the regimes per split and
-  year, and all four coins side by side (return correlations, shared regimes, same-day switches).
-- `explore_volume_features.ipynb`: the volume features below.
+All saved with their plots; they write nothing.
+- `data_preprocessing/explore_coin_data.ipynb` (set `COIN`; open from `data_preprocessing/`): raw Crypto
+  Matter against Yahoo, the one-day date shift and how its period is found, the 21 snapshot days, the Yahoo
+  fill, the three features, and all four coins side by side (return correlations, volatility).
+- `explore_regimes.ipynb` (set `COIN`; open from this folder): price shaded by regime, regime shares and
+  switches per split and year, p_sigma and p_d against the Table 2 cutoffs, and how often the four coins
+  share a regime or switch on the same day.
+- `explore_volume_features.ipynb` (open from this folder): the volume features below.
 
 ### Volume features (exploration only)
 
