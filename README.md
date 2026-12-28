@@ -49,7 +49,10 @@ header. Supported series: `Close`, `Market_cap`, `Trade_volume`, each loaded as 
 What the date fix does: from 2018-01-28 until November 2023 Crypto Matter labels each close one day late
 (the 00:00 UTC snapshot carries the date it was taken). The fix moves those values one day earlier and
 recomputes the derived columns; a date with no valid close gets Yahoo's close, scaled to Crypto Matter's
-level (dates before Yahoo's history stay blank; `close_source` records the source).
+level (dates before Yahoo's history, 2014-09-17, stay blank; `close_source` records the source).
+Without `--fill-from-yahoo`, `fix_cm_dates.py` applies only the date fix (`data/btc_daily_date_fixed.csv`).
+The evidence for the date shift comes from `check_cm_dates.py` on the `paper2-mainak` branch;
+`explore_coin_data.ipynb` shows it per coin.
 
 **Team BTC file vs the Paper 3 BTC file.** `btc_daily_date_fixed_filled.csv` stays the team file.
 `prepare_coin.py --coin btc` writes `btc_daily_snapshot_fixed.csv`, which also corrects 21 "snapshot days"
