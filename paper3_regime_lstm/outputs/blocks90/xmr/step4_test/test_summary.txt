@@ -1,0 +1,48 @@
+Selection on validation (mean over 5 seeds):
+features  lambda  macro_f1  switch_f1  switch_recall  switch_precision  false_switch  eligible
+    base    0.00     0.936      0.336           0.50             0.253         0.034     False
+    base    0.25     0.936      0.324           0.48             0.245         0.034     False
+    base    0.50     0.934      0.301           0.44             0.229         0.034     False
+    base    0.75     0.929      0.277           0.42             0.207         0.038     False
+    base    1.00     0.692      0.119           0.52             0.069         0.200     False
+  regime    0.00     0.966      0.000           0.00             0.000         0.001      True
+  regime    0.25     0.964      0.000           0.00             0.000         0.003      True
+  regime    0.50     0.962      0.000           0.00             0.000         0.004      True
+  regime    0.75     0.961      0.086           0.06             0.157         0.006      True
+  regime    1.00     0.306      0.046           0.68             0.024         0.634     False
+
+Chosen: features=regime, lambda=0.75
+Rule: highest mean validation switch_f1 among configurations with macro-F1 >= 0.948 (persistence - 0.02)
+
+Test set: 540 days, 2021-06-20 to 2026-08-22, 12 switches, classes present: Low, High, Distress
+
+Test metrics (LSTM: mean and std over 5 seeds):
+                  LSTM mean  LSTM std  persistence
+macro_f1              0.936     0.004        0.960
+accuracy              0.966     0.002        0.978
+switch_recall         0.000     0.000        0.000
+switch_precision      0.000     0.000          NaN
+switch_f1             0.000     0.000        0.000
+false_switch          0.012     0.002        0.000
+f1_Low                0.983     0.001        0.989
+f1_High               0.859     0.009        0.918
+f1_Distress           0.967     0.002        0.973
+top3n_switches        4.400     1.140        2.000
+brier_switch          0.030     0.002        0.022
+
+Confusion matrix, seed 4 (best validation macro-F1):
+               pred Low  pred High  pred Distress
+true Low            362          7              0
+true High             5         53              3
+true Distress         1          3            106
+
+Persistence confusion matrix:
+               pred Low  pred High  pred Distress
+true Low            365          3              1
+true High             3         56              2
+true Distress         1          2            107
+
+LIME: 10 most influential inputs per class (average rank over test windows, 1 = most influential):
+  Low: regime_Low_t-0 (3.3), volatility_30d_annualized_t-0 (3.5), volatility_30d_annualized_t-1 (3.8), volatility_30d_annualized_t-2 (5.0), regime_Low_t-1 (5.0), regime_Distress_t-0 (5.0), regime_Distress_t-1 (7.1), regime_Low_t-2 (7.3), regime_Distress_t-2 (9.9), drawdown_from_30d_peak_t-0 (10.4)
+  High: regime_High_t-0 (1.3), regime_Distress_t-0 (2.9), regime_High_t-1 (3.3), volatility_30d_annualized_t-0 (4.0), regime_High_t-2 (6.4), regime_Distress_t-1 (7.1), regime_Low_t-0 (7.3), drawdown_from_30d_peak_t-0 (8.8), volatility_30d_annualized_t-1 (10.2), volatility_30d_annualized_t-2 (10.4)
+  Distress: volatility_30d_annualized_t-0 (2.5), regime_Distress_t-0 (2.9), volatility_30d_annualized_t-1 (3.6), regime_Distress_t-1 (4.8), volatility_30d_annualized_t-2 (5.4), regime_High_t-0 (6.3), regime_Low_t-1 (8.6), drawdown_from_30d_peak_t-0 (8.7), regime_Low_t-2 (10.0), regime_Distress_t-2 (10.2)

@@ -1,0 +1,20 @@
+Feature set 'regime': window 3 days x 6 inputs (log_return, volatility_30d_annualized, drawdown_from_30d_peak, regime_Low, regime_High, regime_Distress); target = next-day regime
+
+     split  samples  Low  High  Distress  switches first target last target
+     train     2401  840   765       796        75   2014-05-01  2026-10-31
+validation      621   61   178       382        17   2015-10-20  2025-04-26
+      test      720  283   268       169        16   2014-07-27  2026-08-22
+
+Scaler (training rows):
+                               mean       std
+log_return                 0.001389  0.033128
+volatility_30d_annualized  0.565765  0.264344
+drawdown_from_30d_peak    -0.087562  0.086071
+
+Eq. 2 weights per training sample (mean by target class and switch status):
+ lambda  Low no-switch  Low switch  High no-switch  High switch  Distress no-switch  Distress switch  mean weight  share of total weight on switch days
+   0.00          2.858       2.858           3.139        3.139               3.016            3.016        3.000                                 0.032
+   0.25          2.144       3.037           2.354        2.890               2.262            3.249        2.273                                 0.042
+   0.50          1.429       3.215           1.569        2.641               1.508            3.482        1.547                                 0.061
+   0.75          0.715       3.393           0.785        2.392               0.754            3.715        0.820                                 0.115
+   1.00          0.000       3.571           0.000        2.143               0.000            3.947        0.094                                 1.000

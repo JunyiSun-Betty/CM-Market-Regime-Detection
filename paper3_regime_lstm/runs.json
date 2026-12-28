@@ -1,0 +1,25 @@
+{
+  "btc": {"coin": "btc", "outputs": "outputs/btc", "sets": ["base", "regime", "mech"], "forecaster": true},
+  "eth": {"coin": "eth", "outputs": "outputs/eth", "sets": ["base", "regime", "mech"], "forecaster": true},
+  "ltc": {"coin": "ltc", "outputs": "outputs/ltc", "sets": ["base", "regime", "mech"], "forecaster": true},
+  "xmr": {"coin": "xmr", "outputs": "outputs/xmr", "sets": ["base", "regime", "mech"], "forecaster": true},
+  "pooled": {"label": "Pooled", "outputs": "outputs/pooled", "members": ["btc", "eth", "ltc", "xmr"],
+             "sets": ["base", "regime", "mech"], "lime": false},
+
+  "btc_common": {"coin": "btc", "label": "BTC (from Dec 2017)", "start": "2017-12-02", "prefix": "btc_common",
+                 "outputs": "outputs/btc_common", "sets": ["base", "regime"]},
+  "btc_before": {"coin": "btc", "data_file": "data/btc_daily_date_fixed_filled.csv",
+                 "outputs": "outputs", "sets": ["base", "regime"]},
+
+  "btc_blocks": {"coin": "btc", "outputs": "outputs/blocks90/btc", "split_file": "outputs/blocks90/split.csv",
+                 "sets": ["base", "regime"], "forecaster": true},
+  "eth_blocks": {"coin": "eth", "outputs": "outputs/blocks90/eth", "split_file": "outputs/blocks90/split.csv",
+                 "sets": ["base", "regime"], "forecaster": true},
+  "ltc_blocks": {"coin": "ltc", "outputs": "outputs/blocks90/ltc", "split_file": "outputs/blocks90/split.csv",
+                 "sets": ["base", "regime"], "forecaster": true},
+  "xmr_blocks": {"coin": "xmr", "outputs": "outputs/blocks90/xmr", "split_file": "outputs/blocks90/split.csv",
+                 "sets": ["base", "regime"], "forecaster": true},
+  "pooled_blocks": {"label": "Pooled", "outputs": "outputs/blocks90/pooled",
+                    "members": ["btc_blocks", "eth_blocks", "ltc_blocks", "xmr_blocks"],
+                    "sets": ["base", "regime"], "lime": false}
+}

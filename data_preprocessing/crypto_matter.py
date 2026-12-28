@@ -12,7 +12,8 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://backend.crypto-matter.com/api"
 ALLOWED_COLUMNS = {"Close", "Market_cap", "Trade_volume"}
-ENV_FILE = Path(__file__).with_name(".env")
+# Looked up in this order: next to this script, then the repo root
+ENV_FILES = (Path(__file__).with_name(".env"), Path(__file__).resolve().parents[1] / ".env")
 
 
 class CryptoMatterError(RuntimeError):
@@ -20,14 +21,16 @@ class CryptoMatterError(RuntimeError):
 
 
 def _get_api_key() -> str | None:
-    """Read CM_API_KEY from the environment, falling back to the local .env file."""
+    """Read CM_API_KEY from the environment, falling back to a local .env file."""
     if api_key := os.environ.get("CM_API_KEY"):
         return api_key
 
-    try:
-        lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return None
+    lines = []
+    for env_file in ENV_FILES:
+        try:
+            lines += env_file.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            continue
 
     for line in lines:
         line = line.strip()
@@ -38,7 +41,8 @@ def _get_api_key() -> str | None:
             value = value.strip()
             if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
                 value = value[1:-1]
-            return value or None
+            if value:
+                return value
     return None
 
 

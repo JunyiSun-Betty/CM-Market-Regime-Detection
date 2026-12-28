@@ -1,0 +1,16 @@
+     split coin  samples  Low  High  Distress  switches
+     train  btc     2802 1083   911       808        76
+     train  eth     1488  531   492       465        53
+     train  ltc     2802 1024  1032       746        69
+     train  xmr     1488  519   536       433        52
+     train  all     8580 3157  2971      2452       250
+validation  btc      730  464   200        66        17
+validation  eth      730  486   173        71        10
+validation  ltc      730  459   226        45        17
+validation  xmr      730  502   134        94        10
+validation  all     2920 1911   733       276        54
+      test  btc     1035  830   205         0        14
+      test  eth     1035  806   199        30        17
+      test  ltc     1035  721   228        86        19
+      test  xmr     1035  801    97       137        18
+      test  all     4140 3158   729       253        68

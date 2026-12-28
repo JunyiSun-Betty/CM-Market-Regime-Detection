@@ -1,0 +1,12 @@
+{
+  "first": "2014-04-28",
+  "last": "2026-10-31",
+  "block_days": 90,
+  "gap_days": 33,
+  "shares": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "seed": 0
+}

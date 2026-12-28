@@ -1,0 +1,16 @@
+     split       coin  samples  Low  High  Distress  switches
+     train btc_blocks     2401  840   765       796        75
+     train eth_blocks     1711  612   601       498        57
+     train ltc_blocks     2401  832   831       738        55
+     train xmr_blocks     1711  598   607       506        57
+     train        all     8224 2882  2804      2538       244
+validation btc_blocks      621   61   178       382        17
+validation eth_blocks      441   64    89       288        11
+validation ltc_blocks      621   63   182       376        17
+validation xmr_blocks      441  163    73       205        10
+validation        all     2124  351   522      1251        55
+      test btc_blocks      720  283   268       169        16
+      test eth_blocks      540  354   137        49        11
+      test ltc_blocks      720  383   185       152        13
+      test xmr_blocks      540  369    61       110        12
+      test        all     2520 1389   651       480        52

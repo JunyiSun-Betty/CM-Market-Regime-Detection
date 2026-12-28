@@ -1,0 +1,21 @@
+coin,train switches,test switches,model,macro-F1,caught,false,switch F1,Brier,F1 std,top 3n
+BTC before data fix,78,12,persistence,0.9807,0.0,0.0,0.0,0.0116,,
+BTC before data fix,78,12,"own (regime, lambda 0.75)",0.9732,0.0,5.2,0.0,,0.0036,
+BTC,76,14,persistence,0.9787,0.0,0.0,0.0,0.0135,,
+BTC,76,14,forecaster (unconditional),0.9877,7.0,1.0,0.6364,0.0083,,8.0
+BTC,76,14,"own (regime, lambda 0.0)",0.9784,0.0,0.2,0.0,0.0141,0.0007,1.4
+BTC,76,14,"pooled (regime, lambda 0.75)",0.9779,0.4,1.0,0.0485,0.0214,0.0011,2.6
+BTC from Dec 2017,40,10,persistence,0.9791,0.0,0.0,0.0,0.0097,,
+BTC from Dec 2017,40,10,"own (regime, lambda 0.0)",0.9767,0.0,1.2,0.0,0.0104,0.0044,0.6
+ETH,53,17,persistence,0.9722,0.0,0.0,0.0,0.0164,,
+ETH,53,17,forecaster (scaled),0.9762,7.0,2.0,0.5385,0.0095,,11.0
+ETH,53,17,"own (regime, lambda 0.75)",0.9613,0.0,5.2,0.0,0.0255,0.0054,4.0
+ETH,53,17,"pooled (regime, lambda 0.75)",0.9704,0.4,3.6,0.0314,0.0199,0.0052,5.0
+LTC,69,19,persistence,0.9686,0.0,0.0,0.0,0.0184,,
+LTC,69,19,forecaster (unconditional),0.9828,10.0,2.0,0.6452,0.01,,13.0
+LTC,69,19,"own (regime, lambda 0.75)",0.963,0.2,3.4,0.0182,0.0243,0.0028,5.8
+LTC,69,19,"pooled (regime, lambda 0.75)",0.966,1.0,2.6,0.0833,0.0241,0.0029,7.2
+XMR,52,18,persistence,0.9633,0.0,0.0,0.0,0.0174,,
+XMR,52,18,forecaster (unconditional),0.9759,8.0,1.0,0.5926,0.0096,,12.0
+XMR,52,18,"own (regime, lambda 0.75)",0.9416,0.2,11.2,0.0111,0.0287,0.0085,4.4
+XMR,52,18,"pooled (regime, lambda 0.75)",0.9571,0.2,2.8,0.0154,0.0202,0.0056,4.4

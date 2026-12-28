@@ -1,0 +1,49 @@
+Dataset: lstm_dataset_base.npz
+
+Validation results (mean and std over 5 seeds, best epoch per run)
+
+        macro_f1_mean  accuracy_mean  switch_recall_mean  switch_precision_mean  switch_f1_mean  false_switch_mean  epoch_mean  macro_f1_std  accuracy_std  switch_recall_std  switch_precision_std  switch_f1_std  false_switch_std  epoch_std
+lambda                                                                                                                                                                                                                                         
+0.00            0.900          0.947                0.40                  0.105           0.166              0.045        39.4         0.008         0.004              0.071                 0.018          0.028             0.004     29.552
+0.25            0.900          0.947                0.42                  0.109           0.174              0.045        28.0         0.008         0.003              0.045                 0.010          0.016             0.003     15.937
+0.50            0.900          0.948                0.44                  0.114           0.181              0.045        29.8         0.007         0.004              0.055                 0.012          0.020             0.004     24.550
+0.75            0.900          0.947                0.44                  0.113           0.179              0.046        38.0         0.007         0.004              0.055                 0.017          0.025             0.004     25.348
+1.00            0.657          0.723                0.40                  0.033           0.059              0.272        47.2         0.232         0.253              0.122                 0.020          0.034             0.257     31.847
+
+Persistence baseline (tomorrow = today): macro_f1 0.979, accuracy 0.986, switch_recall 0.000, switch_precision nan, switch_f1 0.000, false_switch 0.000, f1_Low 0.994, f1_High 0.971, f1_Distress 0.972
+
+Best seed for lambda=0.0: seed 2, epoch 33, macro-F1 0.907
+               pred Low  pred High  pred Distress
+true Low            483          3              0
+true High            10        144             19
+true Distress         1          4             66
+
+Best seed for lambda=0.25: seed 2, epoch 43, macro-F1 0.908
+               pred Low  pred High  pred Distress
+true Low            483          3              0
+true High            11        144             18
+true Distress         1          4             66
+
+Best seed for lambda=0.5: seed 3, epoch 3, macro-F1 0.909
+               pred Low  pred High  pred Distress
+true Low            478          8              0
+true High             8        157              8
+true Distress         1         12             58
+
+Best seed for lambda=0.75: seed 3, epoch 3, macro-F1 0.910
+               pred Low  pred High  pred Distress
+true Low            478          8              0
+true High             6        161              6
+true Distress         1         14             56
+
+Best seed for lambda=1.0: seed 4, epoch 28, macro-F1 0.881
+               pred Low  pred High  pred Distress
+true Low            464         22              0
+true High            23        141              9
+true Distress         0          9             62
+
+Persistence baseline confusion matrix
+               pred Low  pred High  pred Distress
+true Low            483          3              0
+true High             3        168              2
+true Distress         0          2             69

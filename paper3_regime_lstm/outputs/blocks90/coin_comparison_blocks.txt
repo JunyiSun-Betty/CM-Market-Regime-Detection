@@ -1,0 +1,17 @@
+coin  train switches  test switches                        model  macro-F1  caught  false  switch F1  Brier  F1 std  top 3n
+ BTC              75             16                  persistence     0.977     0.0    0.0      0.000  0.022       -       -
+ BTC              75             16   forecaster (unconditional)     0.987     9.0    2.0      0.667  0.011       -    13.0
+ BTC              75             16    own (regime, lambda 0.75)     0.961     1.4   12.6      0.102  0.065   0.012     3.2
+ BTC              75             16 pooled (regime, lambda 0.75)     0.967     0.8    8.2      0.060  0.039   0.011     4.4
+ ETH              57             11                  persistence     0.973     0.0    0.0      0.000  0.020       -       -
+ ETH              57             11   forecaster (unconditional)     0.982     4.0    0.0      0.533  0.012       -     8.0
+ ETH              57             11     own (regime, lambda 0.0)     0.970     0.0    1.4      0.000  0.022   0.004     1.4
+ ETH              57             11 pooled (regime, lambda 0.75)     0.967     0.4    2.6      0.047  0.033   0.005     1.8
+ LTC              55             13                  persistence     0.979     0.0    0.0      0.000  0.018       -       -
+ LTC              55             13   forecaster (unconditional)     0.989     8.0    2.0      0.696  0.009       -    11.0
+ LTC              55             13    own (regime, lambda 0.75)     0.971     1.0    6.4      0.097  0.025   0.003     5.0
+ LTC              55             13 pooled (regime, lambda 0.75)     0.965     1.2   11.0      0.096  0.033   0.013     3.6
+ XMR              57             12                  persistence     0.960     0.0    0.0      0.000  0.022       -       -
+ XMR              57             12   forecaster (unconditional)     0.976     6.0    1.0      0.632  0.011       -     9.0
+ XMR              57             12    own (regime, lambda 0.75)     0.936     0.0    6.6      0.000  0.030   0.004     4.4
+ XMR              57             12 pooled (regime, lambda 0.75)     0.954     0.2    2.0      0.027  0.026   0.004     5.2

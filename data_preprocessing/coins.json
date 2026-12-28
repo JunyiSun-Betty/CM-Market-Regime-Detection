@@ -1,0 +1,42 @@
+{
+  "btc": {
+    "label": "BTC",
+    "cm_id": "bitcoin",
+    "yahoo": "BTC-USD",
+    "data": "data/btc_daily_snapshot_fixed.csv",
+    "start": "2014-04-28",
+    "late_period": ["2018-01-28", "2023-11-22"],
+    "cm_raw": "data/btc_daily_preprocessed.csv",
+    "yahoo_raw": "data/btc_yahoo_daily.csv"
+  },
+  "eth": {
+    "label": "ETH",
+    "cm_id": "ethereum",
+    "yahoo": "ETH-USD",
+    "data": "data/eth_daily_date_fixed_filled.csv",
+    "start": "2017-12-02",
+    "late_period": ["2018-01-28", "2023-11-18"],
+    "cm_raw": "data/raw/eth_cm_raw.csv",
+    "yahoo_raw": "data/raw/eth_yahoo_daily.csv"
+  },
+  "ltc": {
+    "label": "LTC",
+    "cm_id": "litecoin",
+    "yahoo": "LTC-USD",
+    "data": "data/ltc_daily_date_fixed_filled.csv",
+    "start": "2014-04-28",
+    "late_period": ["2018-01-28", "2023-11-16"],
+    "cm_raw": "data/raw/ltc_cm_raw.csv",
+    "yahoo_raw": "data/raw/ltc_yahoo_daily.csv"
+  },
+  "xmr": {
+    "label": "XMR",
+    "cm_id": "monero",
+    "yahoo": "XMR-USD",
+    "data": "data/xmr_daily_date_fixed_filled.csv",
+    "start": "2017-12-02",
+    "late_period": ["2018-01-28", "2023-11-19"],
+    "cm_raw": "data/raw/xmr_cm_raw.csv",
+    "yahoo_raw": "data/raw/xmr_yahoo_daily.csv"
+  }
+}

@@ -1,0 +1,16 @@
+Rows: 3256 days, 2017-12-02 to 2026-10-31
+
+Days per regime and switches by split:
+regime      Low  High  Distress  switches  days
+split                                          
+train       598   608       508        58  1714
+validation  163    73       205        10   441
+test        369    61       110        12   540
+gap         313    51       197         6   561
+
+Regime run lengths (days):
+          count  median  mean  max  one_day_runs
+regime                                          
+Distress     19    36.0  53.7  173             0
+High         42    14.0  18.9   78             2
+Low          26    25.5  55.5  424             0
