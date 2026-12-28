@@ -8,50 +8,76 @@ covariances", *Economic Modelling* 111 (preprint: arXiv 2104.03667). All code an
 The idea: in a crisis, assets swing harder **and** start moving together. The model measures that in four steps:
 
 * **Covariance:** rolling 21-day covariance of daily returns for a small basket (BTC, ETH, S&P 500, gold,
-  US 10Y yield, VIX), turned into volatilities and correlations.
+  US 10Y yield, VIX), turned into volatilities and correlations. The final version uses the volatilities only.
 * **PCA:** compresses these features into 3 principal components.
 * **Ward clustering:** splits the days into 2 regimes, **calm** and **high volatility**.
 * **Probabilities:** the distance to each cluster centre gives the probability of high volatility, smoothed and
   written in the team's standard output format (`date, p_bull, p_bear, p_low_vol, p_high_vol`).
 
-The model is refitted every month on past data only, so no label uses the future. It is a daily adaptation of
-the paper, not a replication of its hourly realized covariance (Crypto Matter provides daily data only).
+It is a daily adaptation of the paper, not a replication of its hourly realized covariance (Crypto Matter provides
+daily data only).
 
-## Results (updated 27 Nov 2026, data up to 31 Oct 2026)
+## Results (updated 27 Dec 2026)
 
-* **Full analysis:** [`paper2/paper2_analysis.ipynb`](paper2/paper2_analysis.ipynb) (all tables, charts,
-  observations and conclusion are visible on GitHub without running anything)
-* **Team output for the combiner:** [`paper2/outputs_notebook/paper2_output_cm.csv`](paper2/outputs_notebook/paper2_output_cm.csv)
-  (retrained monthly, Dec 2019 to Oct 2026)
+* **Output for the combiner:** [`paper2/outputs_notebook/paper2_output_team_split.csv`](paper2/outputs_notebook/paper2_output_team_split.csv)
+  (`date, coin, seed, set, p_bull, p_bear, p_low_vol, p_high_vol`)
+* **Full analysis:** [`paper2/paper2_analysis.ipynb`](paper2/paper2_analysis.ipynb), sections 10 to 12 (all tables are
+  visible on GitHub without running anything)
+* **Shared test for all papers (proposal):** [`paper2/team_test.py`](paper2/team_test.py)
 
-BTC comes from the team's common file `btc_daily_date_fixed_filled.csv`, all data ends on 31 Oct 2026, and the
-results are shown on the team split (**train up to 2021, validation 2022–23, test 2024 to Oct 2026**) for two
-ways of training: **retrained every month** and **trained once** and then frozen.
+**Setup:** the team's random split (90-day blocks, seven seeds, 60% train / 20% validation / 20% test), four coins
+(BTC, ETH, LTC, XMR) and **one model per coin**: the coin + BTC (ETH for the BTC model) + S&P 500, gold, US 10Y yield
+and VIX.
 
-**Key test: BTC volatility over the next month, after a HIGH label vs after a CALM label**
+**Question of the test:** when the model says HIGH, are the coin's next 20 days really volatile (above the median of the
+training days)?
 
-| Period | Retrained monthly | Trained once | Benchmark (BTC's own volatility) |
+**Test days, average over the four coins and seven seeds**
+
+| Model | Macro F1 | Accuracy | AUC | Volatility after HIGH minus after CALM |
+|---|---|---|---|---|
+| Benchmark: the coin's own volatility, last 30 days | 0.65 | 68% | 0.73 | +25 pts |
+| **Paper 2, volatility only (final version)** | **0.56** | **58%** | **0.60** | **+12 pts** |
+| Paper 2, original | 0.42 | 43% | 0.45 | −8 pts |
+
+**AUC per coin on the test days** (0.5 = coin flip, 1 = perfect)
+
+| Coin | Paper 2 original | Paper 2 volatility only | Benchmark |
 |---|---|---|---|
-| Full period, Dec 2019 to Oct 2026 | 56% vs 52% (+4 pts), AUC 0.50 | – | 63% vs 51% (+12 pts), AUC 0.63 |
-| Validation 2022–23 | 58% vs 43% (+15 pts), AUC 0.68 | 58% vs 42% (+15 pts), AUC 0.69 | 56% vs 52% (+4 pts), AUC 0.58 |
-| Test 2024 to Oct 2026 | 43% vs 49% (−7 pts), AUC 0.38 | 42% vs 54% (−13 pts), AUC 0.34 | 51% vs 44% (+8 pts), AUC 0.61 |
+| Bitcoin | 0.43 | **0.62** | 0.76 |
+| Ethereum | 0.46 | **0.60** | 0.72 |
+| Litecoin | 0.46 | **0.60** | 0.73 |
+| Monero | 0.44 | **0.58** | 0.73 |
 
-AUC is scored against the same "truth" for every version: was BTC's volatility over the next 20 trading days
-above its median of the past 2 years? 0.5 = coin flip.
+**What changed:** 16 of the 22 original features describe how the markets move *together* (15 correlations and one common
+factor), so the original clusters split the days mostly by co-movement and not by how volatile they are. The final version
+clusters on the 6 volatilities only. It was chosen on the validation days (macro F1 0.53 vs 0.43), not on the test days.
 
-![Next-month BTC volatility after HIGH vs CALM, validation and test](paper2/outputs_notebook/chart_split_validation_test.png)
+**In short:** the final version has some skill on all four coins, but it is weaker than the simple benchmark on every
+coin, and its results change with the random split (AUC 0.36 to 0.77 across coins and seeds).
+**Recommended use:** a small extra input to the combiner, next to the coin's own volatility.
 
-**In short:** Paper 2 measures market-wide stress across crypto and traditional markets. That worked in
-2022–23 (Terra, FTX) and beat the benchmark, but in 2024–26 it points the wrong way: it labelled most days HIGH
-while Bitcoin's own volatility was at its lowest of the sample, because stock-market volatility and the
-BTC–S&P 500 correlation were higher. Retraining monthly vs training once makes no clear difference.
-**Recommended use:** not a standalone Bitcoin regime model; at most one low-weight input to the combiner, next to
-the simple benchmark, which is the stronger volatility signal here.
+## Earlier results on the time split (Bitcoin, original version, 27 Nov 2026)
+
+Train up to 2021, validation 2022–23, test 2024 to Oct 2026. The truth was defined differently here (next 20 trading days
+above the median of the past 2 years), so these numbers cannot be compared with the tables above.
+
+| Period | Retrained monthly | Benchmark (BTC's own volatility) |
+|---|---|---|
+| Validation 2022–23 | 58% vs 43% (+15 pts), AUC 0.68 | 56% vs 52% (+4 pts), AUC 0.58 |
+| Test 2024 to Oct 2026 | 43% vs 49% (−7 pts), AUC 0.38 | 51% vs 44% (+8 pts), AUC 0.61 |
+
+The numbers are BTC's volatility in the next month after a HIGH vs after a CALM label. The original version worked in
+2022–23 (Terra, FTX) but pointed the wrong way in 2024–26. Details are in sections 3 to 9 of the notebook.
+
+![BTC with the high-volatility periods of the original version](paper2/outputs_notebook/chart_regimes_cm.png)
 
 ## Folder contents (`paper2/`)
 | File | What it does |
 |---|---|
-| `paper2_analysis.ipynb` | **Main analysis notebook**: Paper 2 on the team BTC file + Crypto Matter data vs a Yahoo version, a crypto-only basket and a simple benchmark, on the full period and on the team split, with observations and conclusion |
+| `paper2_analysis.ipynb` | **Main analysis notebook**: sections 1 to 9 = Bitcoin and more coins on the time split; sections 10 to 12 = the team's random split, the shared test and the output for the combiner |
+| `team_test.py` | **Shared test**: scores any model file with the columns `date, coin, seed, p_high_vol` against the same truth and benchmark |
+| `data_split_90_days.csv` | The team's split (copy of Elsa's table from branch `paper4-yichi`, folder `data_split`) |
 | `config.py` | Every setting: basket, window, refit schedule, smoothing, costs |
 | `fetch_data.py` | Downloads daily prices from Yahoo Finance (BTC, ETH, S&P 500, gold, US 10Y yield, VIX) into `data/` |
 | `cm_data.py` | Downloads Crypto Matter data (Close, Market_cap, Trade_volume) and writes a data-quality check |
@@ -84,7 +110,7 @@ python cm_data.py --coins bitcoin ethereum litecoin binancecoin monero
 ```
 
 Put the team BTC file `btc_daily_date_fixed_filled.csv` (shared by Betty) in `paper2/data/`. Then open
-`paper2_analysis.ipynb` in Jupyter or VS Code and click **Run All** (about 1 minute; the notebook needs no key).
+`paper2_analysis.ipynb` in Jupyter or VS Code and click **Run All** (about 3 minutes; the notebook needs no key).
 Results are saved in `paper2/outputs_notebook/`.
 
 Optional checks:
@@ -110,7 +136,11 @@ from Betty.
 ## Outputs (`paper2/outputs_notebook/`)
 | File | Meaning |
 |---|---|
-| `paper2_output_cm.csv` | **Team table** (the official Paper 2 output): CM version, retrained monthly, Dec 2019 to Oct 2026 |
+| `paper2_output_team_split.csv` | **The Paper 2 output for the combiner**: final version, four coins, seven seeds, with the set (train / validation / test) of each day |
+| `team_test_paper2_summary.csv` | Shared test, test days, per coin: original, volatility only and benchmark |
+| `team_test_paper2_all_runs.csv` | Shared test, every coin, seed and set |
+| `comparison_coins.csv` | Original version on four coins, time split |
+| `paper2_output_cm.csv` | Original version, Bitcoin only, retrained monthly, Dec 2019 to Oct 2026 |
 | `paper2_output_cm_trained_once_test.csv` | Team table, CM version trained once on data up to 2023, test period only |
 | `paper2_output_crypto_only.csv` | Team table, crypto-only version (for reference) |
 | `comparison.csv` | All metrics for the four versions, full period |
@@ -125,16 +155,19 @@ from Betty.
 | Hourly prices, monthly realized covariance | Daily prices, rolling 21-day covariance, updated daily | We only have daily data, and we need a daily answer |
 | 9 (preprint) / 7 (published) futures | BTC, ETH, S&P 500, gold, US 10Y yield, VIX | Crypto plus the market around it |
 | 3 principal components, Ward clustering, 2 regimes | Same | Faithful to the paper |
+| Volatilities and correlations | Volatilities only in the final version | The correlations hid the volatility signal |
 | Hard labels | Probability from distance to each cluster centre | The team output needs probabilities |
-| Clusters fitted once | Refitted monthly on past data only (trained once also shown on the team split) | No look-ahead in the backtest |
+| Clusters fitted once | Time split: refitted monthly on past data only. Team split: trained once per seed on the training days | No look-ahead on the time split; same days for all papers on the team split |
 | Manhattan distance | Euclidean (scikit-learn's Ward only supports Euclidean) | Library limit |
 
 ## Known limits
 - No bull/bear: the model only separates calm from highly volatile markets.
-- It captures market-wide stress rather than Bitcoin's own volatility: it worked in 2022–23 but failed in the test period 2024–26.
-- Too many HIGH labels: 69–77% of days, against 16–28% for the benchmark.
-- Very sensitive to small data differences: switching to the team BTC file changed BTC's daily return by more than 0.1%
-  on only 76 days, yet 21% of the labels changed.
-- The regime filter lowers the trend rule's Sharpe ratio (full period 0.78 → 0.19, test 0.51 → 0.35).
+- The simple benchmark, the coin's own volatility, is better on every coin.
+- The results change with the random split: AUC 0.36 to 0.77 across coins and seeds.
+- On a random split the training days can lie after the test days, so it shows whether the model works across different
+  market periods, not how it would have performed live.
+- Original version: too many HIGH labels on the time split (69% of days) and very sensitive to small data differences
+  (small price changes on 76 days changed 21% of the labels).
+- Original version: the regime filter lowers the trend rule's Sharpe ratio (full period 0.78 → 0.19, test 0.51 → 0.35).
 - The rolling window reacts with a delay, so regimes start and end a little late; the first fits have only about 2 years of history.
 - The published paper (clustering best) and the preprint (VLSTAR best) disagree; VLSTAR exists only in R (`starvars`) and is not included here.
