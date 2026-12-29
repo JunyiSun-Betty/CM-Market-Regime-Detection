@@ -1,0 +1,12 @@
+model,macro F1,accuracy,AUC,Brier,difference,HIGH share,truly volatile share,switches per year,AUC lowest-highest,AUC better than rule
+Benchmark (own volatility),0.65,68%,0.73,0.213,+25 pts,60%,60%,12,0.53-0.90,0 of 28
+Equal weights,0.63,67%,0.7,0.208,+24 pts,66%,60%,25,0.46-0.90,10 of 28
+Paper 1,0.63,68%,0.7,0.308,+25 pts,67%,60%,20,0.45-0.86,10 of 28
+Logistic regression,0.63,67%,0.67,0.216,+23 pts,67%,60%,24,0.43-0.88,3 of 28
+Logistic + own volatility,0.63,67%,0.7,0.206,+23 pts,66%,60%,25,0.47-0.90,9 of 28
+Random forest + own volatility,0.62,67%,0.71,0.207,+23 pts,62%,60%,21,0.45-0.89,7 of 28
+Winner takes all,0.62,67%,0.65,0.294,+22 pts,69%,60%,9,0.37-0.87,3 of 28
+Paper 3,0.61,69%,0.64,0.307,+23 pts,76%,60%,6,0.43-0.87,1 of 28
+Random forest,0.61,66%,0.68,0.216,+24 pts,62%,60%,23,0.43-0.88,4 of 28
+Paper 2,0.57,59%,0.61,0.247,+12 pts,49%,60%,5,0.37-0.77,3 of 28
+Paper 4,0.53,54%,0.63,0.336,+18 pts,32%,60%,77,0.48-0.80,1 of 28
