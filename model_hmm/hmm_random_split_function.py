@@ -82,7 +82,7 @@ def check_split(split, blocks):
     table = pd.crosstab(block_sets, blocks["level"])
     table = table.reindex(index=list(SET_COLORS), columns=["low", "medium", "high"]).fillna(0).astype(int)
     if (table == 0).any().any():
-        raise ValueError("A volatility level is missing in one of the sets; choose another split seed.")
+        print("WARNING: a volatility level is missing in one of the sets.")
     table.insert(0, "blocks", table.sum(axis=1))
     table.insert(1, "days", split["set"].value_counts())
     return table

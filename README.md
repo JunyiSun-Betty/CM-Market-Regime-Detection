@@ -11,7 +11,7 @@ This branch contains the Paper 4 model of the regime detection project: hidden M
 | `data_split/` | Random data split into blocks, with seven seeds |
 | `data_preparation/` | Download, check and correct the daily data |
 | `model_hmm/` | Model input and the functions used by the model notebooks |
-| `model_hmm/random_split/` | **Main results:** four coins, random split into 30-day blocks |
+| `model_hmm/random_split/` | **Main results:** four coins, random split into 90-day blocks |
 | `model_hmm/rolling_window/` | Earlier approach of the paper: Bitcoin only, chronological test with a rolling window |
 
 ## Files
@@ -27,6 +27,7 @@ This branch contains the Paper 4 model of the regime detection project: hidden M
 | `model_hmm/random_split/hmm_gwn_random_split.ipynb` | GWN-HMM: training and validation |
 | `model_hmm/random_split/hmm_ar1_random_split.ipynb` | AR(1)-HMM: training and validation |
 | `model_hmm/random_split/hmm_compare_random_split.ipynb` | Model comparison, selection, test, standard output and seven seeds |
+| `model_hmm/random_split/paper4_team90.csv` | Daily probabilities for the common test and the combiner |
 | `model_hmm/rolling_window/` | The same three steps for the rolling-window approach |
 
 ## How to Run
@@ -43,15 +44,16 @@ The API key is read from the environment variable `CM_API_KEY`. The company data
 - **GWN-HMM:** the mean and the volatility of the daily returns depend on a hidden market state.
 - **AR(1)-HMM:** adds the return of the previous day.
 
-Both models are trained with one to five states on the training blocks and compared on the validation blocks. The selected model is tested once on the test blocks, and the experiment is repeated with seven random splits.
+Both models are trained with one to five states on the training blocks and compared on the validation blocks. The selected model is tested on the test blocks, and the experiment is repeated with seven random splits.
 
 ## Main Results
 
 - **Selected model:** GWN-HMM with two states for all four coins, a calm and a volatile state.
-- **Test:** the volatile state has a daily volatility of 5.98% to 7.86%, compared with 1.88% to 2.58% in the calm state.
+- **Test:** the volatile state has a daily volatility of 6.77% to 8.79%, compared with 1.65% to 2.43% in the calm state.
 - **Seven random splits:** two states are better than a model without regimes for every seed and every coin.
+- **Seeds 1 and 2:** with 90-day blocks, one volatility level is missing in the test set of seed 1 and in the validation set of seed 2.
 - **Limitation:** the model separates calm and volatile days, but it does not show whether the market rises or falls. `p_bull` stays close to 0.5.
 
 ## Output for the Combiner
 
-`hmm_compare_random_split.ipynb` saves the file `standard_output_all_seeds.csv` with the columns `seed, coin, set, date, p_bull, p_bear, p_low_vol, p_high_vol`. It contains the validation and test days of all seven seeds. The column `set` shows whether a day belongs to the validation or the test set.
+`hmm_compare_random_split.ipynb` creates the file `paper4_team90.csv` with the columns `date, coin, seed, set, p_bull, p_bear, p_low_vol, p_high_vol`. It contains the validation and test days of all seven seeds. The column `set` shows whether a day belongs to the validation or the test set. The file contains no prices.
