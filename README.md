@@ -57,6 +57,18 @@ clusters on the 6 volatilities only. It was chosen on the validation days (macro
 coin, and its results change with the random split (AUC 0.36 to 0.77 across coins and seeds).
 **Recommended use:** a small extra input to the combiner, next to the coin's own volatility.
 
+## Combiner of all four papers (first version)
+
+The combiner puts the team's plan (branch `combiner`) into practice: all four models on the same 90-day blocks, seven seeds and
+four coins, translated into one language (`p_high_vol`, `p_bull`) and scored with one test against simple rules.
+
+* **Results:** [`paper2/outputs_combiner/RESULTS.md`](paper2/outputs_combiner/RESULTS.md)
+* **Notebook:** [`paper2/combiner.ipynb`](paper2/combiner.ipynb)
+* **Combined signal:** [`paper2/outputs_combiner/combiner_output.csv`](paper2/outputs_combiner/combiner_output.csv)
+
+The papers use different splits in Git, so the notebook runs each owner's method again on the common split
+(`team_models.py`). The results for Papers 1, 3 and 4 are therefore **re-runs, to be confirmed by their owners**.
+
 ## Earlier results on the time split (Bitcoin, original version, 27 Nov 2026)
 
 Train up to 2021, validation 2022–23, test 2024 to Oct 2026. The truth was defined differently here (next 20 trading days
@@ -76,7 +88,10 @@ The numbers are BTC's volatility in the next month after a HIGH vs after a CALM 
 | File | What it does |
 |---|---|
 | `paper2_analysis.ipynb` | **Main analysis notebook**: sections 1 to 9 = Bitcoin and more coins on the time split; sections 10 to 12 = the team's random split, the shared test and the output for the combiner |
-| `team_test.py` | **Shared test**: scores any model file with the columns `date, coin, seed, p_high_vol` against the same truth and benchmark |
+| `team_test.py` | **Shared test**: scores any model file on two questions, volatile (`p_high_vol`) and up (`p_bull`), against the same truth and simple rules |
+| `combiner.ipynb` | **Combiner of all four papers** (first version) |
+| `team_models.py` | The methods of Papers 1 to 4 on the common split; used by `combiner.ipynb` |
+| `FRED_7_series_merged.csv` | Macro data for Paper 1 (copy from Fabre's branch) |
 | `data_split_90_days.csv` | The team's split (copy of Elsa's table from branch `paper4-yichi`, folder `data_split`) |
 | `config.py` | Every setting: basket, window, refit schedule, smoothing, costs |
 | `fetch_data.py` | Downloads daily prices from Yahoo Finance (BTC, ETH, S&P 500, gold, US 10Y yield, VIX) into `data/` |
@@ -112,6 +127,9 @@ python cm_data.py --coins bitcoin ethereum litecoin binancecoin monero
 Put the team BTC file `btc_daily_date_fixed_filled.csv` (shared by Betty) in `paper2/data/`. Then open
 `paper2_analysis.ipynb` in Jupyter or VS Code and click **Run All** (about 3 minutes; the notebook needs no key).
 Results are saved in `paper2/outputs_notebook/`.
+
+For the combiner, run `paper2_analysis.ipynb` first, then open `combiner.ipynb` and click **Run All** (about 10 minutes).
+Results are saved in `paper2/outputs_combiner/`.
 
 Optional checks:
 
