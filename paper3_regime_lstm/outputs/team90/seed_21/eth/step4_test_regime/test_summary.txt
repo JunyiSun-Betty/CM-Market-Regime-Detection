@@ -1,0 +1,41 @@
+Selection on validation (mean over 5 seeds):
+features  lambda  macro_f1  switch_f1  switch_recall  switch_precision  false_switch  eligible
+  regime    0.00     0.823      0.161          0.103             0.403         0.024      True
+  regime    0.25     0.822      0.214          0.145             0.416         0.031      True
+  regime    0.50     0.810      0.248          0.188             0.380         0.047     False
+  regime    0.75     0.764      0.307          0.308             0.310         0.104     False
+  regime    1.00     0.279      0.214          0.668             0.128         0.679     False
+
+Chosen: features=regime, lambda=0.25
+Rule: highest mean validation switch_f1 among configurations with macro-F1 >= 0.810 (persistence - 0.02)
+
+Test set: 630 days, 2018-02-02 to 2026-09-17, 59 switches, classes present: Low, High, Distress, Rally
+
+Test metrics (LSTM: mean and std over 5 seeds):
+                  LSTM mean  LSTM std  persistence
+macro_f1              0.892     0.010        0.899
+accuracy              0.899     0.010        0.906
+switch_recall         0.098     0.025        0.000
+switch_precision      0.403     0.184          NaN
+switch_f1             0.155     0.041        0.000
+false_switch          0.018     0.010        0.000
+f1_Low                0.949     0.008        0.950
+f1_High               0.944     0.009        0.952
+f1_Distress           0.818     0.019        0.835
+f1_Rally              0.855     0.009        0.857
+top3n_switches       32.800     1.643       27.000
+brier_switch          0.088     0.004        0.094
+
+Confusion matrix, seed 2 (best validation macro-F1):
+               pred Low  pred High  pred Distress  pred Rally
+true Low            104          5              0           0
+true High             8        231              6           7
+true Distress         0          4            104          21
+true Rally            0          1             13         126
+
+Persistence confusion matrix:
+               pred Low  pred High  pred Distress  pred Rally
+true Low            104          5              0           0
+true High             6        238              4           4
+true Distress         0          4            109          16
+true Rally            0          1             19         120

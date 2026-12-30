@@ -1,0 +1,55 @@
+Dataset: lstm_dataset_regime.npz
+
+Validation results (mean and std over 5 seeds, best epoch per run)
+
+        macro_f1_mean  accuracy_mean  switch_recall_mean  switch_precision_mean  switch_f1_mean  false_switch_mean  epoch_mean  macro_f1_std  accuracy_std  switch_recall_std  switch_precision_std  switch_f1_std  false_switch_std  epoch_std
+lambda                                                                                                                                                                                                                                         
+0.00            0.845          0.800               0.077                  0.527           0.132              0.018        84.2         0.002         0.002              0.031                 0.050          0.047             0.009      9.654
+0.25            0.841          0.794               0.106                  0.458           0.169              0.033        80.0         0.005         0.006              0.034                 0.050          0.039             0.015     10.559
+0.50            0.832          0.783               0.143                  0.399           0.207              0.056        68.4         0.008         0.012              0.044                 0.062          0.046             0.022     14.943
+0.75            0.805          0.749               0.312                  0.354           0.326              0.141        46.6         0.014         0.020              0.099                 0.046          0.077             0.043     32.012
+1.00            0.252          0.350               0.740                  0.197           0.311              0.748        12.6         0.069         0.047              0.114                 0.029          0.046             0.043      4.775
+
+Persistence baseline (tomorrow = today): macro_f1 0.845, accuracy 0.798, switch_recall 0.000, switch_precision nan, switch_f1 0.000, false_switch 0.000, f1_Low 0.968, f1_High 0.960, f1_Distress 0.740, f1_Rally 0.712
+
+Best seed for lambda=0.0: seed 1, epoch 84, macro-F1 0.848
+               pred Low  pred High  pred Distress  pred Rally
+true Low             15          1              0           0
+true High             0        170              4           2
+true Distress         0          3            177          52
+true Rally            0          4             58         144
+
+Best seed for lambda=0.25: seed 1, epoch 71, macro-F1 0.845
+               pred Low  pred High  pred Distress  pred Rally
+true Low             15          1              0           0
+true High             0        170              4           2
+true Distress         0          3            181          48
+true Rally            0          4             64         138
+
+Best seed for lambda=0.5: seed 2, epoch 92, macro-F1 0.843
+               pred Low  pred High  pred Distress  pred Rally
+true Low             15          1              0           0
+true High             0        169              5           2
+true Distress         0          3            190          39
+true Rally            0          4             73         129
+
+Best seed for lambda=0.75: seed 2, epoch 15, macro-F1 0.816
+               pred Low  pred High  pred Distress  pred Rally
+true Low             15          1              0           0
+true High             0        168              6           2
+true Distress         0          6            196          30
+true Rally            0          5             96         105
+
+Best seed for lambda=1.0: seed 0, epoch 14, macro-F1 0.336
+               pred Low  pred High  pred Distress  pred Rally
+true Low              0         16              0           0
+true High             0        120             27          29
+true Distress         0          5             94         133
+true Rally            0          4            155          47
+
+Persistence baseline confusion matrix
+               pred Low  pred High  pred Distress  pred Rally
+true Low             15          1              0           0
+true High             0        170              4           2
+true Distress         0          3            171          58
+true Rally            0          4             55         147

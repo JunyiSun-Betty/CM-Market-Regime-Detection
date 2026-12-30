@@ -10,3 +10,8 @@ data_preprocessing/data/*
 # Paper 3: rebuilt by paper3_regime_lstm/run.py (datasets; labels hold CM prices)
 paper3_regime_lstm/outputs/**/*.npz
 paper3_regime_lstm/outputs/**/*_regimes.csv
+# Paper 3 team runs (team_split.py): keep the summaries and the team files, not the bulk per run
+paper3_regime_lstm/outputs/team90/seed_*/**/training_curves.csv
+paper3_regime_lstm/outputs/team90/seed_*/**/*.pt
+paper3_regime_lstm/outputs/team90/seed_*/**/*.png
+paper3_regime_lstm/outputs/team90/seed_*/**/mechanical_*.csv

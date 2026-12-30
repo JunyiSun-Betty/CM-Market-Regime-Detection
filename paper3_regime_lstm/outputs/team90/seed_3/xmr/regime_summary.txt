@@ -1,0 +1,17 @@
+Rows: 3256 days, 2017-12-02 to 2026-10-31
+
+Days per regime and switches by split:
+regime      Low  High  Distress  Rally  switches  days
+split                                                 
+train       535   467       294    194       129  1490
+validation   24   172       223    211       131   630
+test         66   199       219    146        95   630
+gap          46   189       158    113        65   506
+
+Regime run lengths (days):
+          count  median  mean  max  one_day_runs
+regime                                          
+Distress    186     3.0   4.8   36            59
+High         37    15.0  27.8   81             1
+Low          17    25.0  39.5  272             1
+Rally       181     2.0   3.7   44            62

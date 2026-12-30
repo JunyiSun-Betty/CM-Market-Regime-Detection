@@ -1,0 +1,48 @@
+{
+  "chosen": "unconditional",
+  "validation_floor": 0.8344395946259612,
+  "validation": {
+    "unconditional": {
+      "macro_f1": 0.8634,
+      "accuracy": 0.8481,
+      "switch_recall": 0.0521,
+      "switch_precision": 1.0,
+      "switch_f1": 0.099,
+      "false_switch": 0.0,
+      "f1_Low": 0.9697,
+      "f1_High": 0.9954,
+      "f1_Distress": 0.7568,
+      "f1_Rally": 0.7317,
+      "top3n_switches": 87.0,
+      "brier_switch": 0.1117
+    },
+    "scaled": {
+      "macro_f1": 0.8634,
+      "accuracy": 0.8481,
+      "switch_recall": 0.0521,
+      "switch_precision": 1.0,
+      "switch_f1": 0.099,
+      "false_switch": 0.0,
+      "f1_Low": 0.9697,
+      "f1_High": 0.9954,
+      "f1_Distress": 0.7568,
+      "f1_Rally": 0.7317,
+      "top3n_switches": 87.0,
+      "brier_switch": 0.107
+    }
+  },
+  "test": {
+    "macro_f1": 0.8218176123461235,
+    "accuracy": 0.9174603174603174,
+    "switch_recall": 0.057692307692307696,
+    "switch_precision": 0.5,
+    "switch_f1": 0.10344827586206896,
+    "false_switch": 0.005190311418685121,
+    "f1_Low": 0.970954356846473,
+    "f1_High": 0.988110964332893,
+    "f1_Distress": 0.6615384615384615,
+    "f1_Rally": 0.6666666666666666,
+    "top3n_switches": 51,
+    "brier_switch": 0.056557309146908846
+  }
+}

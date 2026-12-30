@@ -4,6 +4,9 @@ Usage (from the repo root, after data_preprocessing/prepare_coin.py for the coin
     python paper3_regime_lstm/run.py --coin eth            one run (see config.py / runs.json)
     python paper3_regime_lstm/run.py --coin pooled         runs the four members first
     python paper3_regime_lstm/run.py --all                 every run, then the comparison tables
+                                                           (not the team runs)
+    python paper3_regime_lstm/run.py --team90 --jobs 7     the 28 team-split runs (team_split.py),
+                                                           then export_team90.py and compare_team90.py
 Options:
     --jobs N     train N models at the same time (train_lstm.py --jobs)
     --force      redo steps whose output already exists
@@ -11,8 +14,10 @@ Options:
 
 Steps (each one is also a script that runs on its own; the output that marks it done):
     0. config.py --make-block-split     block runs only     outputs/blocks90/split.csv
+       team_split.py                    team runs only      outputs/team90/split_seed_<seed>.csv
     1. label_regimes.py                 single-coin runs    <prefix>_regimes.csv
     2. build_dataset.py base, regime                        lstm_dataset_<set>.npz
+       (base is always built for runs with the forecaster, which reads its targets)
     3. forecaster.py                    if "forecaster"     mechanical_test.json
     4. build_dataset.py mech            if "mech" in sets   lstm_dataset_mech.npz
     5. train_lstm.py, each set                              step3_training_<set>/config.json
@@ -41,10 +46,15 @@ def steps(run: str, jobs: int) -> list[tuple[str, list[str], object]]:
     s = []
     single = run in config.SINGLE
     if single:
-        if config.split_file(run) is not None:
+        if config.team_seed(run) is not None:
+            s.append(("team split", ["team_split.py"], config.split_file(run)))
+        elif config.split_file(run) is not None:
             s.append(("block split", ["config.py", "--make-block-split"], config.split_file(run)))
         s.append(("regime labels", ["label_regimes.py", "--coin", run], out / f"{config.regimes_name(run)}.csv"))
-    for fs in [f for f in sets if f != "mech"]:
+    datasets = [f for f in sets if f != "mech"]
+    if single and config.uses_forecaster(run) and "base" not in datasets:
+        datasets = ["base", *datasets]        # forecaster.py and evaluate_test.py read its targets
+    for fs in datasets:
         s.append((f"dataset {fs}", ["build_dataset.py", "--coin", run, "--features", fs],
                   out / f"lstm_dataset_{fs}.npz"))
     if single and config.uses_forecaster(run):
@@ -86,12 +96,24 @@ def main() -> None:
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--coin", choices=list(config.COINS))
     what.add_argument("--all", action="store_true")
+    what.add_argument("--team90", action="store_true", help="the team-split runs (team_split.py first)")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     done: set = set()
-    for run in (config.COINS if args.all else [args.coin]):
+    if args.team90:
+        if not config.team_runs():
+            raise SystemExit("No team runs yet: run python paper3_regime_lstm/team_split.py first")
+        for run in config.team_runs():
+            execute(run, args, done)
+        for script in ("export_team90.py", "compare_team90.py"):
+            print(f"== python {script}")
+            if not args.dry_run:
+                subprocess.run([sys.executable, str(HERE / script)], cwd=config.ROOT, check=True)
+        return
+    every = [r for r in config.COINS if config.team_seed(r) is None]
+    for run in (every if args.all else [args.coin]):
         execute(run, args, done)
     if args.all:
         print("== comparison tables")

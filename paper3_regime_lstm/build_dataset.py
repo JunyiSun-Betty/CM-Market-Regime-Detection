@@ -61,11 +61,11 @@ LAMBDAS = [0.0, 0.25, 0.5, 0.75, 1.0]
 SPLITS = ["train", "validation", "test"]
 
 
-def eq2_weights(y: np.ndarray, is_switch: np.ndarray, lam: float) -> np.ndarray:
+def eq2_weights(y: np.ndarray, is_switch: np.ndarray, lam: float, n_classes: int = len(CLASSES)) -> np.ndarray:
     T = len(y)
     S = is_switch.sum()
     w = np.zeros(T)
-    for g in range(len(CLASSES)):
+    for g in range(n_classes):
         in_g = y == g
         n_g = in_g.sum()
         if n_g == 0:
@@ -90,6 +90,8 @@ def build_pooled(run: str, features: str) -> None:
     if any(list(p["input_names"]) != list(names) for p in parts.values()):
         raise ValueError("The coins' datasets have different inputs")
     arrays = {"input_names": names}
+    if "classes" in parts[coins[0]]:
+        arrays["classes"] = parts[coins[0]]["classes"]
     for s in SPLITS:
         for k in ["X", "y", "prev", "date"]:
             arrays[f"{k}_{s}"] = np.concatenate([parts[c][f"{k}_{s}"] for c in coins])
@@ -124,11 +126,17 @@ def main() -> None:
     out = Path(args.out or config.outputs(args.coin))
     labels = args.labels or out / f"{config.regimes_name(args.coin)}.csv"
     out.mkdir(parents=True, exist_ok=True)
+    classes = config.classes(args.coin)          # Low, High, Distress (+ Rally in rally runs)
+    if args.features == "mech" and config.rally(args.coin):
+        raise SystemExit("The mech set has no Rally forecast inputs; not supported for rally runs")
 
     df = pd.read_csv(labels, parse_dates=["date"])
     if (df["date"].diff().dropna() != pd.Timedelta(days=1)).any():
         raise ValueError("Dates are not consecutive: a 3-day window or its target would skip days")
-    label = df["regime"].map({c: i for i, c in enumerate(CLASSES)}).to_numpy()
+    label = df["regime"].map({c: i for i, c in enumerate(classes)})
+    if label.isna().any():
+        raise ValueError(f"Regimes outside {classes}: {sorted(set(df.loc[label.isna(), 'regime']))}")
+    label = label.to_numpy().astype(int)
 
     train_rows = df["split"] == "train"
     mean = df.loc[train_rows, FEATURES].mean()
@@ -141,9 +149,10 @@ def main() -> None:
         # Distress -> [0,0,1]. 0/1 columns are left unstandardised.
         # In a window t-2..t the last step holds the regime on day t (= prev_*),
         # which is known at the close of day t, so nothing from day t+1 leaks in.
-        one_hot = np.eye(len(CLASSES), dtype=np.float32)[label]
+        # (Rally runs: a fourth column for Rally.)
+        one_hot = np.eye(len(classes), dtype=np.float32)[label]
         X_all = np.concatenate([X_all, one_hot], axis=1)
-        input_names += [f"regime_{c}" for c in CLASSES]
+        input_names += [f"regime_{c}" for c in classes]
     if args.features == "mech":
         mech_path = out / f"mechanical_{Path(labels).name.removesuffix('_regimes.csv')}.csv"
         mech = pd.read_csv(mech_path, parse_dates=["date"])
@@ -171,7 +180,7 @@ def main() -> None:
     is_switch = y != prev
 
     tr = split == "train"
-    weights = {lam: eq2_weights(y[tr], is_switch[tr], lam) for lam in LAMBDAS}
+    weights = {lam: eq2_weights(y[tr], is_switch[tr], lam, len(classes)) for lam in LAMBDAS}
 
     arrays = {}
     for name in ["train", "validation", "test"]:
@@ -183,6 +192,7 @@ def main() -> None:
     for lam, w in weights.items():
         arrays[f"w_train_lambda_{lam}"] = w.astype(np.float32)
     arrays["input_names"] = np.array(input_names)
+    arrays["classes"] = np.array(classes)
     # One file per feature set, so both can be trained and compared side by side
     np.savez(out / f"lstm_dataset_{args.features}.npz", **arrays)
     # The scaler covers the 3 numeric features only, so it is the same for both sets
@@ -196,10 +206,10 @@ def main() -> None:
     rows = []
     for name in ["train", "validation", "test"]:
         m = split == name
-        counts = [(y[m] == g).sum() for g in range(3)]
+        counts = [(y[m] == g).sum() for g in range(len(classes))]
         rows.append([name, m.sum(), *counts, is_switch[m].sum(),
                      str(tdate[m][0]), str(tdate[m][-1])])
-    lines.append(pd.DataFrame(rows, columns=["split", "samples", *CLASSES, "switches",
+    lines.append(pd.DataFrame(rows, columns=["split", "samples", *classes, "switches",
                                               "first target", "last target"]).to_string(index=False))
     lines += ["", "Scaler (training rows):",
               pd.DataFrame({"mean": mean, "std": std}).to_string(), ""]
@@ -208,7 +218,7 @@ def main() -> None:
     wrows = []
     for lam, w in weights.items():
         r = {"lambda": lam}
-        for g, c in enumerate(CLASSES):
+        for g, c in enumerate(classes):
             r[f"{c} no-switch"] = w[(ytr == g) & ~swtr].mean() if ((ytr == g) & ~swtr).any() else np.nan
             r[f"{c} switch"] = w[(ytr == g) & swtr].mean() if ((ytr == g) & swtr).any() else np.nan
         # Overall scale of this lambda's weights (3 at lambda 0, ~0.08 at lambda 1),

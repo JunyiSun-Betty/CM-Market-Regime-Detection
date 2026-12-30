@@ -6,15 +6,18 @@
 - Percentile cutoffs come from the training days only (start to 2021-12-31, or the
   training blocks of a block run) of that coin and are applied unchanged to every day.
 - Distress score p_d = (p_sigma + 1 - p_r) / 2.
+- Rally score p_u = (p_sigma + p_r) / 2 (runs with "rally": true in runs.json only; not in the
+  paper): its mirror, high volatility and a very large rise.
 
 Each day is first placed in a Table 2 zone, checked in this order:
   1. p_d > 0.85                              -> Distress
+     p_u > 0.85 (rally runs only)            -> Rally (never on a Distress day: both need p_sigma > 1.2)
   2. p_sigma < 0.3                           -> Low
   3. 0.3 <= p_sigma <= 0.4                   -> Buffer 1
   4. 0.4 < p_sigma <= 0.6                    -> High
   5. 0.6 < p_sigma <= 0.7, or p_d <= 0.85    -> Buffer 2
      (the "or" covers p_sigma > 0.7 without distress)
-Low, High and Distress days take that regime; buffer days keep the previous
+Low, High, Distress (and Rally) days take that regime; buffer days keep the previous
 day's regime. The first day, if it falls in a buffer, gets Low when
 p_sigma <= 0.5, else High. The zone is saved next to the regime in the CSV.
 
@@ -36,7 +39,8 @@ import config
 
 TRAIN_END = "2021-12-31"
 VAL_END = "2023-12-31"
-LOW, HIGH, DISTRESS = "Low", "High", "Distress"
+LOW, HIGH, DISTRESS, RALLY = "Low", "High", "Distress", "Rally"
+REGIMES = (LOW, HIGH, DISTRESS, RALLY)
 BUFFER_1, BUFFER_2 = "Buffer 1", "Buffer 2"
 
 
@@ -47,10 +51,13 @@ def percentile_rank(values: pd.Series, reference: pd.Series) -> pd.Series:
                      index=values.index)
 
 
-def classify_zone(ps: float, pd_: float) -> str:
-    """Table 2 zone for one day. Distress is checked first so it overrides Buffer 2."""
+def classify_zone(ps: float, pd_: float, pu: float | None = None) -> str:
+    """Table 2 zone for one day. Distress (and Rally, when pu is given) is checked first so it
+    overrides Buffer 2."""
     if pd_ > 0.85:
         return DISTRESS
+    if pu is not None and pu > 0.85:
+        return RALLY
     if ps < 0.3:
         return LOW
     if 0.3 <= ps <= 0.4:  # Table 2 says 0.3 < p_sigma; p_sigma == 0.3 exactly also lands here
@@ -67,7 +74,7 @@ def assign_regimes(zones: pd.Series, p_sigma: pd.Series) -> pd.Series:
     regimes = []
     previous = None
     for zone, ps in zip(zones, p_sigma):
-        if zone in (LOW, HIGH, DISTRESS):
+        if zone in REGIMES:
             current = zone
         elif previous is None:  # first day falls in a buffer
             current = LOW if ps <= 0.5 else HIGH
@@ -115,18 +122,24 @@ def main() -> None:
                                     df.loc[train, "volatility_30d_annualized"])
     df["p_r"] = percentile_rank(df["log_return"], df.loc[train, "log_return"])
     df["p_d"] = (df["p_sigma"] + 1 - df["p_r"]) / 2
-    df["zone"] = [classify_zone(ps, pd_) for ps, pd_ in zip(df["p_sigma"], df["p_d"])]
+    rally = config.rally(args.coin)
+    if rally:
+        df["p_u"] = (df["p_sigma"] + df["p_r"]) / 2
+        df["zone"] = [classify_zone(ps, pd_, pu) for ps, pd_, pu in zip(df["p_sigma"], df["p_d"], df["p_u"])]
+    else:
+        df["zone"] = [classify_zone(ps, pd_) for ps, pd_ in zip(df["p_sigma"], df["p_d"])]
     df["regime"] = assign_regimes(df["zone"], df["p_sigma"])
     df["switch"] = (df["regime"] != df["regime"].shift()).astype(int)
     df.loc[0, "switch"] = 0
-    cols = ["date", "close", *features, "p_sigma", "p_r", "p_d", "zone", "regime", "switch", "split"]
+    cols = ["date", "close", *features, "p_sigma", "p_r", "p_d", *(["p_u"] if rally else []),
+            "zone", "regime", "switch", "split"]
     df[cols].to_csv(out / f"{name}.csv", index=False, date_format="%Y-%m-%d")
 
     # Summary: days per regime and switches per split
     counts = df.pivot_table(index="split", columns="regime", values="date",
                             aggfunc="count", fill_value=0)
     counts = counts.reindex(index=["train", "validation", "test", "gap"],
-                            columns=[LOW, HIGH, DISTRESS], fill_value=0)
+                            columns=config.classes(args.coin), fill_value=0)
     counts["switches"] = df.groupby("split")["switch"].sum()
     counts["days"] = df.groupby("split").size()
     runs = df.groupby((df["switch"] == 1).cumsum())
@@ -156,9 +169,11 @@ def plot(df: pd.DataFrame, path: Path, label: str, chronological: bool = True) -
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    colors = {LOW: "#2e7d32", HIGH: "#f9a825", DISTRESS: "#c62828"}
+    colors = {LOW: "#2e7d32", HIGH: "#f9a825", DISTRESS: "#c62828", RALLY: "#1565c0"}
     fig, ax = plt.subplots(figsize=(14, 6), dpi=150)
     for regime, color in colors.items():
+        if not (df["regime"] == regime).any() and regime == RALLY:
+            continue
         y = df["close"].where(df["regime"] == regime)
         ax.scatter(df["date"], y, s=2, color=color, label=regime)
     ax.plot(df["date"], df["close"], color="#9e9e9e", lw=0.4, zorder=0)

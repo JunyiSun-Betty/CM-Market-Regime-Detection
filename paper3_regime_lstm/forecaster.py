@@ -18,8 +18,9 @@ evaluate_test.py (switch F1 among macro-F1 >= persistence - 0.02, else macro-F1)
 
 Usage (from the repo root, after label_regimes.py and build_dataset.py for the run):
     python paper3_regime_lstm/forecaster.py --coin eth
+Runs with the Rally regime ("rally": true) also give P_Rally (zone p_u = (p_sigma + p_r) / 2 > 0.85).
 Writes, in the run's folder:
-    mechanical_<prefix>.csv    per forecast day t: P_Low, P_High, P_Distress, P_switch of
+    mechanical_<prefix>.csv    per forecast day t: P_Low, P_High, P_Distress (, P_Rally), P_switch of
                                the chosen variant (the forecast for t+1), and both variants
     mechanical_test.json       variant table on validation, choice, test metrics
 """
@@ -33,26 +34,30 @@ import numpy as np
 import pandas as pd
 
 import config
-from label_regimes import BUFFER_1, BUFFER_2, DISTRESS, HIGH, LOW, classify_zone
-from train_lstm import CLASSES, metrics, prob_metrics
+from label_regimes import BUFFER_1, BUFFER_2, DISTRESS, HIGH, LOW, RALLY, classify_zone
+from train_lstm import metrics, prob_metrics
 
 MACRO_F1_MARGIN = 0.02
 VARIANTS = ["unconditional", "scaled"]
 
 
-def zones(ps: np.ndarray, pd_: np.ndarray) -> np.ndarray:
-    """Vectorised classify_zone (same order of checks): 0 Low, 1 High, 2 Distress, -1 buffer."""
+def zones(ps: np.ndarray, pd_: np.ndarray, pu: np.ndarray | None = None) -> np.ndarray:
+    """Vectorised classify_zone (same order of checks): 0 Low, 1 High, 2 Distress, 3 Rally
+    (only when pu is given), -1 buffer."""
     z = np.full(ps.shape, -1)
     z[ps < 0.3] = 0
     z[(ps > 0.4) & (ps <= 0.6)] = 1
+    if pu is not None:
+        z[pu > 0.85] = 3           # needs p_sigma > 0.7, so it never meets Low or High
     z[pd_ > 0.85] = 2              # checked first in classify_zone, so it overrides
     return z
 
 
 def forecast(returns: pd.Series, vol: pd.Series, today: np.ndarray, train: np.ndarray,
-             variant: str) -> np.ndarray:
-    """P(Low, High, Distress) for t+1 at every row t (returns/vol on the run's rows,
+             variant: str, rally: bool = False) -> np.ndarray:
+    """P(Low, High, Distress (, Rally)) for t+1 at every row t (returns/vol on the run's rows,
     with 28 earlier returns available in `returns` before the first row)."""
+    n_classes = 4 if rally else 3
     r_all = returns.to_numpy()
     first = len(returns) - len(today)
     vol_ref = np.sort(vol.to_numpy()[first:][train])
@@ -62,7 +67,7 @@ def forecast(returns: pd.Series, vol: pd.Series, today: np.ndarray, train: np.nd
         prev_vol = vol.shift(1).to_numpy()[first:][train] / math.sqrt(365)
         z = cand / prev_vol
         z = z[np.isfinite(z)]
-    p = np.zeros((len(today), 3))
+    p = np.zeros((len(today), n_classes))
     p_r = np.searchsorted(ret_ref, cand, side="right") / len(ret_ref)     # unconditional: fixed
     for i in range(len(today)):
         t = first + i
@@ -76,9 +81,9 @@ def forecast(returns: pd.Series, vol: pd.Series, today: np.ndarray, train: np.nd
         var = (q + x ** 2 - (s + x) ** 2 / 30) / 29        # sample variance of the 30 returns
         v = np.sqrt(np.maximum(var, 0)) * math.sqrt(365)
         ps = np.searchsorted(vol_ref, v, side="right") / len(vol_ref)
-        reg = zones(ps, (ps + 1 - p_r) / 2)
+        reg = zones(ps, (ps + 1 - p_r) / 2, (ps + p_r) / 2 if rally else None)
         reg = np.where(reg < 0, today[i], reg)
-        p[i] = np.bincount(reg, minlength=3) / len(reg)
+        p[i] = np.bincount(reg, minlength=n_classes) / len(reg)
     return p
 
 
@@ -92,16 +97,20 @@ def main() -> None:
     span = data.loc[lab["date"].iloc[0] - pd.Timedelta(days=28):lab["date"].iloc[-1]]
     if len(span) != len(lab) + 28 or span["log_return"].isna().any():
         raise ValueError("The 28 days before the first labelled day, or a labelled day, has no return")
-    today = lab["regime"].map({c: i for i, c in enumerate(CLASSES)}).to_numpy()
+    classes = config.classes(args.coin)
+    rally = config.rally(args.coin)
+    today = lab["regime"].map({c: i for i, c in enumerate(classes)}).to_numpy()
     train = (lab["split"] == "train").to_numpy()
     # sanity check: the vectorised zones equal label_regimes.classify_zone
-    z = zones(lab["p_sigma"].to_numpy(), lab["p_d"].to_numpy())
-    names = {0: LOW, 1: HIGH, 2: DISTRESS, -1: None}
-    ref = [classify_zone(a, b) for a, b in zip(lab["p_sigma"], lab["p_d"])]
+    pu = lab["p_u"].to_numpy() if rally else None
+    z = zones(lab["p_sigma"].to_numpy(), lab["p_d"].to_numpy(), pu)
+    names = {0: LOW, 1: HIGH, 2: DISTRESS, 3: RALLY, -1: None}
+    ref = [classify_zone(a, b, c) for a, b, c in
+           zip(lab["p_sigma"], lab["p_d"], pu if rally else [None] * len(lab))]
     if any((names[k] or "buffer") != (r if r not in (BUFFER_1, BUFFER_2) else "buffer") for k, r in zip(z, ref)):
         raise AssertionError("zones() differs from classify_zone")
 
-    probs = {v: forecast(span["log_return"], span["volatility_30d_annualized"], today, train, v)
+    probs = {v: forecast(span["log_return"], span["volatility_30d_annualized"], today, train, v, rally)
              for v in VARIANTS}
     # Score on the LSTM's own samples: target day t+1 uses the forecast made on day t
     npz = np.load(folder / "lstm_dataset_base.npz")
@@ -113,10 +122,10 @@ def main() -> None:
         p = probs[variant][rows]
         y, prev = npz[f"y_{split}"], npz[f"prev_{split}"]
         p_switch = 1 - p[np.arange(len(p)), prev]
-        return {**metrics(y, p.argmax(1), prev), **prob_metrics(y, prev, p_switch)}
+        return {**metrics(y, p.argmax(1), prev, classes), **prob_metrics(y, prev, p_switch)}
 
     yva, pva = npz["y_validation"], npz["prev_validation"]
-    floor = metrics(yva, pva, pva)["macro_f1"] - MACRO_F1_MARGIN
+    floor = metrics(yva, pva, pva, classes)["macro_f1"] - MACRO_F1_MARGIN
     table = pd.DataFrame({v: scores(v, "validation") for v in VARIANTS}).T
     ok = table[table["macro_f1"] >= floor]
     # on a tie the first variant (unconditional, the simpler one) is kept
@@ -124,7 +133,7 @@ def main() -> None:
     test = scores(chosen, "test")
 
     p = probs[chosen]
-    out = pd.DataFrame({"date": lab["date"], "P_Low": p[:, 0], "P_High": p[:, 1], "P_Distress": p[:, 2],
+    out = pd.DataFrame({"date": lab["date"], **{f"P_{c}": p[:, g] for g, c in enumerate(classes)},
                         "P_switch": 1 - p[np.arange(len(p)), today]})
     for v in VARIANTS:
         out[f"P_switch_{v}"] = 1 - probs[v][np.arange(len(p)), today]

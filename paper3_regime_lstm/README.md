@@ -21,7 +21,8 @@ From the repo root (`CM-Market-Regime-Detection/`), with the project `.venv`
 
 The runs are defined in `runs.json`: `btc`, `eth`, `ltc`, `xmr`, `pooled` (chronological split);
 `btc_common` (BTC from the ETH/XMR start date); `btc_before` (the first BTC analysis, on the team file before
-the snapshot-day fix; outputs directly in `outputs/`); `<coin>_blocks`, `pooled_blocks` (random 90-day blocks).
+the snapshot-day fix; outputs directly in `outputs/`); `<coin>_blocks`, `pooled_blocks` (random 90-day blocks);
+`<coin>_team90_s<seed>` (the team's split with a Rally regime, in `runs_team90.json`; see the section below).
 Each step is also a script that runs on its own, e.g. `python paper3_regime_lstm/train_lstm.py --coin eth
 --features regime --jobs 7`.
 
@@ -37,6 +38,9 @@ Each step is also a script that runs on its own, e.g. `python paper3_regime_lstm
 | `train_lstm.py` | 3. train 5 λ × 5 seeds per input set, score on validation | `lstm_dataset_<set>.npz` | `step3_training_<set>/` |
 | `evaluate_test.py` | 4. pick the model on validation, test it once, LIME | `step3_training_*/` | `step4_test/` (`base`, `regime`), `step4_test_base_regime_mech/` |
 | `compare_coins.py` | 5. tables across coins: persistence, forecaster, own and pooled LSTM | `step4_test*/`, `mechanical_test.json` | `outputs/coin_comparison*.txt/.csv` |
+| `team_split.py` | team 90-day split: one split file per seed and the 28 team runs | `team_split/data_split_90_days.csv` | `outputs/team90/split_seed_<seed>.csv`, `runs_team90.json` |
+| `export_team90.py` | the team's standard files for the combiner | team runs' `mechanical_*.csv`, `step4_test_regime/` | `outputs/team90/paper3_*_team90.csv` |
+| `compare_team90.py` | tomorrow's regime on the team split, 4 coins × 7 seeds | team runs | `outputs/team90/coin_comparison_team90.txt/.csv` |
 | `explore_regimes.ipynb`, `explore_volume_features.ipynb` | exploration (see below) | regimes CSV, forecaster CSV, coin data | nothing |
 
 ```
@@ -264,6 +268,97 @@ persistence on the same days, not with each other.
 - The chronological split is the main result: it trains on the past and tests on the future. In the
   block split, the cutoffs, the scaler and the forecaster's candidate returns also come from years
   after some test days.
+
+## Team 90-day split with a Rally regime (combiner step 1)
+
+For the combiner (`combiner/README.md` on branch `combiner`), every paper is run on the team's split and
+writes the team's standard file. Paper 3 keeps its question: **tomorrow's regime**.
+
+```powershell
+.venv\Scripts\python paper3_regime_lstm/team_split.py           # split files + runs_team90.json (28 runs)
+.venv\Scripts\python paper3_regime_lstm/run.py --team90 --jobs 7  # all runs, then the export and the table
+```
+
+**Split.** `team_split/data_split_90_days.csv` is a copy of the team table (branch `paper4-yichi`, folder
+`data_split`): 36 blocks of 90 days from 2017-11-04 to 2026-09-17, 60/20/20, seeds 42, 1, 2, 3, 4, 21, 78.
+`team_split.py` turns each seed into a Paper 3 split file (`outputs/team90/split_seed_<seed>.csv`):
+- validation and test days are the team's, unchanged;
+- training days within 33 days of a validation or test day become `gap`, as in the block runs above. This leaves
+  1,254 to 1,551 of the team's 1,980 training days, depending on the seed;
+- days outside the team table (BTC and LTC before 2017-11-04, every coin after 2026-09-17) are `gap`: they serve only
+  as history for the 30-day features and the regime carry-over.
+
+Cutoffs, the forecaster's candidate returns, the scaler and the LSTM use the training days of that seed only.
+Checked on BTC, seed 42: scrambling every validation and test return after a day t (and the 30-day volatilities
+built on them) leaves the labels and both forecaster variants up to day t unchanged, for three days t.
+One run per coin and seed, `<coin>_team90_s<seed>` (`runs_team90.json`): the forecaster and the `regime` LSTM
+(5 λ × 5 seeds, Paper 3's selection rule on validation), no LIME.
+
+**Rally regime (not in the paper).** The team runs add a fourth regime, the mirror of Distress:
+- Rally score `p_u = (p_σ + p_r) / 2`. A day with `p_u > 0.85` is Rally: high volatility and a very large rise.
+- Checked right after Distress. The two never meet, since both would need `p_σ > 1.2`.
+- Buffer 2 keeps Rally, as it keeps Distress.
+- Switched on by `"rally": true` in a run (`label_regimes.py`, `build_dataset.py`, `train_lstm.py`,
+  `evaluate_test.py`, `forecaster.py`). All other runs are unchanged: rerunning `btc` and `btc_blocks` reproduces their
+  committed outputs exactly.
+
+What Rally does to the regimes:
+- **76% of all switches** on the team days are now Distress↔Rally: in a volatile period every very large down day
+  gives Distress and every very large up day gives Rally.
+- Distress and Rally runs last a median of **3 days**; High lasts 20 and Low 29.
+- BTC, seed 42: 45 / 11 / 14 train / validation / test switches with three regimes, 151 / 64 / 101 with Rally.
+- So the new switches depend on the sign of tomorrow's large move, which the price data cannot tell. This is a
+  finding, kept as it is.
+
+**Results: tomorrow's regime** (`compare_team90.py`, `outputs/team90/coin_comparison_team90.txt`). Test days,
+mean over the 7 seeds (macro-F1 range in brackets). Caught / false: totals over the 7 seeds. LSTM: the
+best-validation seed of the chosen λ.
+
+| Coin | Test switches | Persistence macro-F1 | Forecaster: macro-F1 / caught / false | LSTM: macro-F1 / caught / false |
+| --- | --- | --- | --- | --- |
+| BTC | 471 | 0.865 (0.834–0.888) | 0.872 (0.843–0.896) / 46 / 12 | 0.843 (0.805–0.884) / 37 / 129 |
+| ETH | 506 | 0.874 (0.830–0.899) | 0.883 (0.840–0.908) / 60 / 15 | 0.846 (0.803–0.890) / 40 / 144 |
+| LTC | 471 | 0.875 (0.833–0.896) | 0.883 (0.838–0.902) / 53 / 15 | 0.866 (0.822–0.894) / 31 / 68 |
+| XMR | 511 | 0.857 (0.817–0.895) | 0.865 (0.822–0.899) / 39 / 4 | 0.845 (0.800–0.893) / 82 / 130 |
+| All | 1,959 | | 198 caught / 46 false | 190 caught / 471 false |
+
+Brier score of P(switch) on test days (mean): persistence 0.111, forecaster 0.076, LSTM 0.105.
+
+- **The forecaster beats persistence in 27 of the 28 coin-and-seed tests**, as on the other splits. Its gain is
+  small (+0.008 macro-F1), because most switches are now Distress↔Rally flips that it cannot see coming. It catches
+  10% of the switches, against about half without Rally.
+- **The LSTM is below persistence in 24 of 28 tests.** It predicts more switches than the forecaster, with about
+  10 times as many false ones. Chosen λ: 0.5 in 14 runs, 0 and 0.25 in 7 each.
+- Validation days give the same picture: forecaster 164 caught / 44 false, LSTM 220 / 283, of 1,911 switches.
+
+**Output for the combiner** (`outputs/team90/`):
+| File | Model |
+| --- | --- |
+| `paper3_forecaster_team90.csv` | known-information forecaster (variant chosen on validation: unconditional in 26 runs, scaled in 2) |
+| `paper3_lstm_team90.csv` | regime LSTM, chosen on validation |
+
+The columns are `date, coin, seed, set, p_bull, p_bear, p_low_vol, p_high_vol`, then `P_Low, P_High,
+P_Distress, P_Rally, regime_today`:
+- The row of day t is the forecast for day t+1, from data up to the close of day t.
+- The combiner's answer key is tomorrow's regime by Table 2 + Rally: Low = low vol; High, Distress and Rally = high
+  vol; Rally = bull, Distress = bear (Low and High days are neither).
+- So `p_low_vol = P_Low`, `p_high_vol = P_High + P_Distress + P_Rally` (written as `1 − P_Low`),
+  `p_bull = P_Rally`, `p_bear = P_Distress`. `p_bull` and `p_bear` do not sum to 1.
+- `set` is the team's set of day t. All team days are included, training days too.
+- `export_team90.py` checks the contract on every write: 28 coin-seed pairs, no duplicate rows, probabilities in
+  [0, 1] that sum to 1, and `set` equal to the team table.
+
+Caveats:
+- "High" starts near the 30th–40th volatility percentile, so `p_high_vol` is above 0.5 on more days than "above the median".
+  It is close to 0 or 1 on most days.
+- ETH and XMR start on 2017-12-02, so they have no value on the first 28 days of the team table.
+- The LSTM file has no row on the last day of a block whose next day is a `gap` training day (about 5 test days
+  per coin and seed), and none on gap training days.
+- On training days the forecaster's candidate returns include that day's own next return (1 of about 1,500). This affects
+  training rows only.
+- On a random split, training days can lie after test days. The result shows whether the model works across
+  market periods, not how it would have done live.
+- The LSTM file uses one model per run, the best-validation seed, not the average of the 5 seeds.
 
 ---
 

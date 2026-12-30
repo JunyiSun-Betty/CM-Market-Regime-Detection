@@ -39,13 +39,14 @@ import torch
 from sklearn.metrics import confusion_matrix
 
 import config
-from train_lstm import CLASSES, SEEDS, metrics, predict_proba, prob_metrics, train_one
+from train_lstm import CLASSES, SEEDS, classes_of, metrics, predict_proba, prob_metrics, train_one
 
 FEATURE_SETS = ["base", "regime"]          # --sets overrides
 MACRO_F1_MARGIN = 0.02
 
 
-def select_config(base_dir: Path, yva: np.ndarray, prev_va: np.ndarray, sets: list[str]) -> tuple[pd.DataFrame, pd.Series, str]:
+def select_config(base_dir: Path, yva: np.ndarray, prev_va: np.ndarray, sets: list[str],
+                  classes: list[str] = CLASSES) -> tuple[pd.DataFrame, pd.Series, str]:
     """Apply the selection rule to the step-3 validation results of both feature sets."""
     frames = []
     for fs in sets:
@@ -57,7 +58,7 @@ def select_config(base_dir: Path, yva: np.ndarray, prev_va: np.ndarray, sets: li
                                                    "switch_precision", "false_switch"]]
              .mean().reset_index())
 
-    floor = metrics(yva, prev_va, prev_va)["macro_f1"] - MACRO_F1_MARGIN
+    floor = metrics(yva, prev_va, prev_va, classes)["macro_f1"] - MACRO_F1_MARGIN
     table["eligible"] = table["macro_f1"] >= floor
     if table["eligible"].any():
         chosen = table[table["eligible"]].sort_values("switch_f1", ascending=False).iloc[0]
@@ -71,7 +72,7 @@ def select_config(base_dir: Path, yva: np.ndarray, prev_va: np.ndarray, sets: li
 
 
 def plot_test(coin: str, regimes_csv: Path, dates: np.ndarray, y: np.ndarray, pred: np.ndarray,
-              path: Path) -> None:
+              path: Path, classes: list[str] = CLASSES) -> None:
     """Test-period price coloured by true regime (top) and predicted regime (bottom)."""
     import matplotlib
     matplotlib.use("Agg")
@@ -81,12 +82,12 @@ def plot_test(coin: str, regimes_csv: Path, dates: np.ndarray, y: np.ndarray, pr
     prices = pd.read_csv(regimes_csv, parse_dates=["date"]).set_index("date")["close"]
     d = pd.to_datetime(dates)
     close = prices.reindex(d).to_numpy()
-    colors = ["#2e7d32", "#f9a825", "#c62828"]  # same colours as label_regimes.py
+    colors = ["#2e7d32", "#f9a825", "#c62828", "#1565c0"]  # same colours as label_regimes.py
 
     fig, axes = plt.subplots(2, 1, figsize=(14, 8), dpi=150, sharex=True)
     for ax, labels, title in ((axes[0], y, "Defined regimes"), (axes[1], pred, "Predicted regimes")):
         ax.plot(d, close, color="#9e9e9e", lw=0.4, zorder=0)
-        for g, c in enumerate(CLASSES):
+        for g, c in enumerate(classes):
             ax.scatter(d, np.where(labels == g, close, np.nan), s=3, color=colors[g], label=c)
         ax.set_yscale("log")
         ax.set_ylabel(f"{config.label(coin)} close (log scale)")
@@ -98,12 +99,12 @@ def plot_test(coin: str, regimes_csv: Path, dates: np.ndarray, y: np.ndarray, pr
 
 
 def lime_ranks(model, X_train: np.ndarray, X_test: np.ndarray, input_names: list[str],
-               n_samples: int) -> pd.DataFrame:
+               n_samples: int, classes: list[str] = CLASSES) -> pd.DataFrame:
     """Average |weight| rank of every (input, day) for each class over the test windows."""
     from lime.lime_tabular import RecurrentTabularExplainer
 
     explainer = RecurrentTabularExplainer(
-        X_train, feature_names=input_names, class_names=CLASSES,
+        X_train, feature_names=input_names, class_names=classes,
         discretize_continuous=True, random_state=0)
     names = explainer.feature_names          # e.g. "log_return_t-2", ..., "regime_Low_t-0"
     n_feat = len(names)
@@ -112,18 +113,18 @@ def lime_ranks(model, X_train: np.ndarray, X_test: np.ndarray, input_names: list
         # LIME hands back windows in the (n, days, inputs) shape the LSTM expects
         return predict_proba(model, torch.tensor(x3d, dtype=torch.float32))
 
-    rank_sum = np.zeros((len(CLASSES), n_feat))
+    rank_sum = np.zeros((len(classes), n_feat))
     for i, row in enumerate(X_test):
-        exp = explainer.explain_instance(row, predict, labels=(0, 1, 2),
+        exp = explainer.explain_instance(row, predict, labels=tuple(range(len(classes))),
                                          num_features=n_feat, num_samples=n_samples)
-        for g in range(len(CLASSES)):
+        for g in range(len(classes)):
             # as_map gives (feature index, weight); sort by |weight|, rank 1 = largest
             order = sorted(exp.as_map()[g], key=lambda fw: -abs(fw[1]))
             for rank, (f, _) in enumerate(order, start=1):
                 rank_sum[g, f] += rank
         if (i + 1) % 100 == 0:
             print(f"  LIME {i + 1}/{len(X_test)}", flush=True)
-    ranks = pd.DataFrame((rank_sum / len(X_test)).T, index=names, columns=CLASSES)
+    ranks = pd.DataFrame((rank_sum / len(X_test)).T, index=names, columns=classes)
     ranks.index.name = "input"
     return ranks
 
@@ -146,7 +147,10 @@ def main() -> None:
 
     # 1. Select the configuration on validation only (same validation targets in both sets)
     base = np.load(base_dir / "lstm_dataset_base.npz")
-    table, chosen, why = select_config(base_dir, base["y_validation"], base["prev_validation"], args.sets)
+    classes = classes_of(base)
+    labels = list(range(len(classes)))
+    table, chosen, why = select_config(base_dir, base["y_validation"], base["prev_validation"], args.sets,
+                                       classes)
     fs, lam = chosen["features"], float(chosen["lambda"])
     print(f"Chosen: features={fs}, lambda={lam} ({why})", flush=True)
 
@@ -165,7 +169,7 @@ def main() -> None:
         proba = predict_proba(model, Xte)
         pred = proba.argmax(1)
         p_switch = 1 - proba[np.arange(len(proba)), prev_te]      # P(tomorrow differs from today)
-        test_m = {**metrics(yte, pred, prev_te), **prob_metrics(yte, prev_te, p_switch)}
+        test_m = {**metrics(yte, pred, prev_te, classes), **prob_metrics(yte, prev_te, p_switch)}
         if pooled:
             for c in config.members(args.coin):
                 m = data["coin_test"] == c
@@ -185,7 +189,7 @@ def main() -> None:
 
     # 3. Summary: mean/std over seeds vs persistence; confusion matrix of the best-validation seed
     test_cols = [c for c in per_seed.columns if c.startswith("test_")]
-    persistence = {**metrics(yte, prev_te, prev_te),
+    persistence = {**metrics(yte, prev_te, prev_te, classes),
                    **prob_metrics(yte, prev_te, np.zeros(len(yte)))}   # P(switch) = 0
     summary = pd.DataFrame({
         "LSTM mean": per_seed[test_cols].mean().to_numpy(),
@@ -196,9 +200,9 @@ def main() -> None:
     best_seed = int(per_seed.sort_values("val_macro_f1", ascending=False).iloc[0]["seed"])
     model = models[best_seed]
     pred = predict_proba(model, Xte).argmax(1)
-    cm = pd.DataFrame(confusion_matrix(yte, pred, labels=[0, 1, 2]),
-                      index=[f"true {c}" for c in CLASSES], columns=[f"pred {c}" for c in CLASSES])
-    cm_pers = pd.DataFrame(confusion_matrix(yte, prev_te, labels=[0, 1, 2]),
+    cm = pd.DataFrame(confusion_matrix(yte, pred, labels=labels),
+                      index=[f"true {c}" for c in classes], columns=[f"pred {c}" for c in classes])
+    cm_pers = pd.DataFrame(confusion_matrix(yte, prev_te, labels=labels),
                            index=cm.index, columns=cm.columns)
 
     lines = [
@@ -206,31 +210,31 @@ def main() -> None:
         f"Chosen: features={fs}, lambda={lam}", f"Rule: {why}", "",
         f"Test set: {len(yte)} days, {data['date_test'][0]} to {data['date_test'][-1]}, "
         f"{int((yte != prev_te).sum())} switches, classes present: "
-        f"{', '.join(CLASSES[g] for g in sorted(set(yte.tolist())))}", "",
+        f"{', '.join(classes[g] for g in sorted(set(yte.tolist())))}", "",
         "Test metrics (LSTM: mean and std over 5 seeds):", summary.to_string(), "",
         f"Confusion matrix, seed {best_seed} (best validation macro-F1):", cm.to_string(), "",
         "Persistence confusion matrix:", cm_pers.to_string(),
     ]
     torch.save(model.state_dict(), out / f"lstm_{fs}_lambda_{lam}_seed_{best_seed}.pt")
     ids = {"coin": data["coin_test"]} if pooled else {}
-    pd.DataFrame({**ids, "date": data["date_test"], "true": [CLASSES[g] for g in yte],
-                  "today": [CLASSES[g] for g in prev_te], "pred": [CLASSES[g] for g in pred]}
+    pd.DataFrame({**ids, "date": data["date_test"], "true": [classes[g] for g in yte],
+                  "today": [classes[g] for g in prev_te], "pred": [classes[g] for g in pred]}
                  ).to_csv(out / "test_predictions.csv", index=False)
     for c in config.members(args.coin):
         m = data["coin_test"] == c if pooled else np.ones(len(yte), dtype=bool)
         folder = config.outputs(c) if pooled else base_dir
         plot_test(c, folder / f"{config.regimes_name(c)}.csv", data["date_test"][m], yte[m], pred[m],
-                  out / (f"test_regimes_{c}.png" if pooled else "test_regimes.png"))
+                  out / (f"test_regimes_{c}.png" if pooled else "test_regimes.png"), classes)
 
     # 4. LIME on every test window with the best-validation seed
     if not args.no_lime:
         print("Running LIME on the test set ...", flush=True)
         ranks = lime_ranks(model, data["X_train"], data["X_test"],
-                           [str(n) for n in data["input_names"]], args.lime_samples)
+                           [str(n) for n in data["input_names"]], args.lime_samples, classes)
         ranks.round(2).to_csv(out / "lime_average_rank.csv")
         lines += ["", "LIME: 10 most influential inputs per class (average rank over test windows, "
                       "1 = most influential):"]
-        for c in CLASSES:
+        for c in classes:
             top = ranks[c].sort_values().head(10)
             lines += [f"  {c}: " + ", ".join(f"{n} ({r:.1f})" for n, r in top.items())]
 

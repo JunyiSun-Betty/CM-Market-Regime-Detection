@@ -1,0 +1,7 @@
+{
+  "features": "regime",
+  "lambda": 0.0,
+  "rule": "no configuration reached macro-F1 >= 0.810; fell back to the highest mean validation macro-F1",
+  "best_seed": 1,
+  "macro_f1_margin": 0.02
+}

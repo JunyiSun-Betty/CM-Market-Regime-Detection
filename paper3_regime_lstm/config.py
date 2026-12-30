@@ -9,11 +9,13 @@ Runs: btc, eth, ltc, xmr   one coin each (chronological split)
       btc_common           BTC from the ETH/XMR start date, for a like-for-like comparison
       btc_before           the first BTC analysis, on the team file before the snapshot-day fix
       <coin>_blocks, pooled_blocks   the same with random 90-day blocks (below)
+      <coin>_team90_s<seed>          the team's 90-day split, 7 seeds, with the Rally regime
+                                     (runs_team90.json, written by team_split.py)
 
 A run entry has: coin (its data), outputs, sets (feature sets trained), and optionally label,
 start, prefix (file names, default: coin), data_file (instead of the coin's file),
 split_file (random blocks), members (pooled runs), forecaster (run forecaster.py),
-lime (default true).
+lime (default true), rally (fourth regime, default false), team_seed (team runs).
 
 Chronological split (label_regimes.split_name): train to 2021-12-31, validation 2022-2023,
 test from 2024-01-01.
@@ -48,8 +50,17 @@ MODEL = Path(__file__).resolve().parent
 ROOT = MODEL.parent
 DATA_LAYER = ROOT / "data_preprocessing"
 COINS = json.loads((MODEL / "runs.json").read_text(encoding="utf-8"))
+# The 28 team-split runs (team_split.py writes this file); they are added to the runs above.
+TEAM_RUNS_FILE = MODEL / "runs_team90.json"
+if TEAM_RUNS_FILE.exists():
+    COINS.update(json.loads(TEAM_RUNS_FILE.read_text(encoding="utf-8")))
 DATA = json.loads((DATA_LAYER / "coins.json").read_text(encoding="utf-8"))
 SINGLE = [c for c in COINS if "members" not in COINS[c]]
+
+# Regime classes in index order. Rally (index 3) exists only in runs with "rally": true,
+# so the indices of Low, High and Distress never change.
+CLASSES = ["Low", "High", "Distress"]
+RALLY_CLASSES = CLASSES + ["Rally"]
 
 FIRST, LAST = "2014-04-28", "2026-10-31"
 BLOCK_DAYS = 90
@@ -105,6 +116,24 @@ def uses_forecaster(run: str) -> bool:
 
 def lime(run: str) -> bool:
     return bool(COINS[run].get("lime", True))
+
+
+def rally(run: str) -> bool:
+    """True for runs with the fourth regime, Rally (the mirror of Distress)."""
+    return bool(COINS[run].get("rally", False))
+
+
+def classes(run: str) -> list[str]:
+    return RALLY_CLASSES if rally(run) else CLASSES
+
+
+def team_seed(run: str) -> int | None:
+    """The team-split seed of a team run (team_split.py), else None."""
+    return COINS[run].get("team_seed")
+
+
+def team_runs() -> list[str]:
+    return [r for r in COINS if team_seed(r) is not None]
 
 
 def within(mask: np.ndarray, days: int) -> np.ndarray:

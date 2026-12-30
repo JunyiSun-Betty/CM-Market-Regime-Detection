@@ -1,0 +1,394 @@
+{
+  "btc_team90_s42": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 42)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_42/btc",
+    "split_file": "outputs/team90/split_seed_42.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 42
+  },
+  "eth_team90_s42": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 42)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_42/eth",
+    "split_file": "outputs/team90/split_seed_42.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 42
+  },
+  "ltc_team90_s42": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 42)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_42/ltc",
+    "split_file": "outputs/team90/split_seed_42.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 42
+  },
+  "xmr_team90_s42": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 42)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_42/xmr",
+    "split_file": "outputs/team90/split_seed_42.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 42
+  },
+  "btc_team90_s1": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 1)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_1/btc",
+    "split_file": "outputs/team90/split_seed_1.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 1
+  },
+  "eth_team90_s1": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 1)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_1/eth",
+    "split_file": "outputs/team90/split_seed_1.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 1
+  },
+  "ltc_team90_s1": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 1)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_1/ltc",
+    "split_file": "outputs/team90/split_seed_1.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 1
+  },
+  "xmr_team90_s1": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 1)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_1/xmr",
+    "split_file": "outputs/team90/split_seed_1.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 1
+  },
+  "btc_team90_s2": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 2)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_2/btc",
+    "split_file": "outputs/team90/split_seed_2.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 2
+  },
+  "eth_team90_s2": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 2)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_2/eth",
+    "split_file": "outputs/team90/split_seed_2.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 2
+  },
+  "ltc_team90_s2": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 2)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_2/ltc",
+    "split_file": "outputs/team90/split_seed_2.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 2
+  },
+  "xmr_team90_s2": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 2)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_2/xmr",
+    "split_file": "outputs/team90/split_seed_2.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 2
+  },
+  "btc_team90_s3": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 3)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_3/btc",
+    "split_file": "outputs/team90/split_seed_3.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 3
+  },
+  "eth_team90_s3": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 3)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_3/eth",
+    "split_file": "outputs/team90/split_seed_3.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 3
+  },
+  "ltc_team90_s3": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 3)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_3/ltc",
+    "split_file": "outputs/team90/split_seed_3.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 3
+  },
+  "xmr_team90_s3": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 3)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_3/xmr",
+    "split_file": "outputs/team90/split_seed_3.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 3
+  },
+  "btc_team90_s4": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 4)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_4/btc",
+    "split_file": "outputs/team90/split_seed_4.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 4
+  },
+  "eth_team90_s4": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 4)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_4/eth",
+    "split_file": "outputs/team90/split_seed_4.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 4
+  },
+  "ltc_team90_s4": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 4)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_4/ltc",
+    "split_file": "outputs/team90/split_seed_4.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 4
+  },
+  "xmr_team90_s4": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 4)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_4/xmr",
+    "split_file": "outputs/team90/split_seed_4.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 4
+  },
+  "btc_team90_s21": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 21)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_21/btc",
+    "split_file": "outputs/team90/split_seed_21.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 21
+  },
+  "eth_team90_s21": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 21)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_21/eth",
+    "split_file": "outputs/team90/split_seed_21.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 21
+  },
+  "ltc_team90_s21": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 21)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_21/ltc",
+    "split_file": "outputs/team90/split_seed_21.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 21
+  },
+  "xmr_team90_s21": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 21)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_21/xmr",
+    "split_file": "outputs/team90/split_seed_21.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 21
+  },
+  "btc_team90_s78": {
+    "coin": "btc",
+    "label": "BTC (team split, seed 78)",
+    "prefix": "btc",
+    "outputs": "outputs/team90/seed_78/btc",
+    "split_file": "outputs/team90/split_seed_78.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 78
+  },
+  "eth_team90_s78": {
+    "coin": "eth",
+    "label": "ETH (team split, seed 78)",
+    "prefix": "eth",
+    "outputs": "outputs/team90/seed_78/eth",
+    "split_file": "outputs/team90/split_seed_78.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 78
+  },
+  "ltc_team90_s78": {
+    "coin": "ltc",
+    "label": "LTC (team split, seed 78)",
+    "prefix": "ltc",
+    "outputs": "outputs/team90/seed_78/ltc",
+    "split_file": "outputs/team90/split_seed_78.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 78
+  },
+  "xmr_team90_s78": {
+    "coin": "xmr",
+    "label": "XMR (team split, seed 78)",
+    "prefix": "xmr",
+    "outputs": "outputs/team90/seed_78/xmr",
+    "split_file": "outputs/team90/split_seed_78.csv",
+    "sets": [
+      "regime"
+    ],
+    "forecaster": true,
+    "rally": true,
+    "lime": false,
+    "team_seed": 78
+  }
+}

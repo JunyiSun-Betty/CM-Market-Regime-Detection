@@ -2,6 +2,7 @@
 
 Model:   LSTM(18 units, ReLU cell activation) on 3 days x 3 features
          -> Dense(18, ReLU) -> Dropout(0.4) -> Dense(3, softmax)
+         (Dense(4) in runs with the Rally regime; the classes are saved in the npz)
 Train:   Adam, lr 3e-4, batch 32, 100 epochs, cross-entropy weighted per sample by
          the Eq. 2 weights from build_dataset.py.
 Runs:    lambda in {0, 0.25, 0.5, 0.75, 1} x 5 seeds. Each run keeps the epoch with
@@ -78,18 +79,23 @@ class ReLULSTM(nn.Module):
 
 
 class RegimeLSTM(nn.Module):
-    def __init__(self, n_features: int):
+    def __init__(self, n_features: int, n_classes: int = 3):
         super().__init__()
         self.lstm = ReLULSTM(n_features, HIDDEN)
         self.head = nn.Sequential(
-            nn.Linear(HIDDEN, HIDDEN), nn.ReLU(), nn.Dropout(DROPOUT), nn.Linear(HIDDEN, 3)
+            nn.Linear(HIDDEN, HIDDEN), nn.ReLU(), nn.Dropout(DROPOUT), nn.Linear(HIDDEN, n_classes)
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.lstm(x))  # logits; softmax is applied in the loss / at predict
 
 
-def metrics(y: np.ndarray, pred: np.ndarray, prev: np.ndarray) -> dict:
+def classes_of(data) -> list[str]:
+    """The regime classes of a dataset (npz); datasets built before the Rally option have 3."""
+    return [str(c) for c in data["classes"]] if "classes" in data else CLASSES
+
+
+def metrics(y: np.ndarray, pred: np.ndarray, prev: np.ndarray, classes: list[str] = CLASSES) -> dict:
     sw = y != prev            # true switch days: tomorrow's regime differs from today's
     pred_sw = pred != prev    # days on which the model predicts a change
     # A correct switch call: a change was predicted and it is the right new regime.
@@ -100,7 +106,7 @@ def metrics(y: np.ndarray, pred: np.ndarray, prev: np.ndarray) -> dict:
     # Macro-F1 only over classes that actually occur in y; an absent class
     # (Distress in the test period) would otherwise add an F1 of 0 to the average.
     present = sorted(np.unique(y).tolist())
-    per_class = f1_score(y, pred, labels=[0, 1, 2], average=None, zero_division=0)
+    per_class = f1_score(y, pred, labels=list(range(len(classes))), average=None, zero_division=0)
 
     out = {
         "macro_f1": f1_score(y, pred, labels=present, average="macro", zero_division=0),
@@ -113,7 +119,7 @@ def metrics(y: np.ndarray, pred: np.ndarray, prev: np.ndarray) -> dict:
         "switch_f1": 2 * hits / (n_sw + n_pred_sw) if (n_sw + n_pred_sw) else float("nan"),
         "false_switch": float((pred[~sw] != prev[~sw]).mean()),
     }
-    for g, c in enumerate(CLASSES):
+    for g, c in enumerate(classes):
         out[f"f1_{c}"] = float(per_class[g]) if (y == g).any() else float("nan")
     return out
 
@@ -143,8 +149,9 @@ def train_one(data, lam: float, seed: int):
     wtr = torch.tensor(data[f"w_train_lambda_{lam}"])
     Xva = torch.tensor(data["X_validation"])
     yva, prev_va = data["y_validation"], data["prev_validation"]
+    classes = classes_of(data)
 
-    model = RegimeLSTM(Xtr.shape[2])
+    model = RegimeLSTM(Xtr.shape[2], len(classes))
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     ce = nn.CrossEntropyLoss(reduction="none")
     rng = np.random.default_rng(seed)
@@ -161,7 +168,7 @@ def train_one(data, lam: float, seed: int):
             opt.step()
             total += loss.item() * len(idx)
         pred = predict_proba(model, Xva).argmax(1)
-        m = metrics(yva, pred, prev_va)
+        m = metrics(yva, pred, prev_va, classes)
         history.append({"epoch": epoch, "train_loss": total / len(Xtr), **m})
         if best is None or m["macro_f1"] > best["macro_f1"]:
             best = {"epoch": epoch, **m}
@@ -194,6 +201,8 @@ def main() -> None:
     data = dict(np.load(data_path))
     yva, prev_va = data["y_validation"], data["prev_validation"]
     Xva = torch.tensor(data["X_validation"])
+    classes = classes_of(data)
+    labels = list(range(len(classes)))
 
     rows, curves, best_per_lambda = [], [], {}
     jobs = [(str(data_path), lam, seed) for lam in LAMBDAS for seed in SEEDS]
@@ -217,7 +226,7 @@ def main() -> None:
             "false_switch", "epoch"]
     agg = runs.groupby("lambda")[cols]
     summary = agg.mean().round(3).add_suffix("_mean").join(agg.std().round(3).add_suffix("_std"))
-    base = metrics(yva, prev_va, prev_va)
+    base = metrics(yva, prev_va, prev_va, classes)
 
     lines = [f"Dataset: {Path(data_path).name}", "",
              "Validation results (mean and std over 5 seeds, best epoch per run)", "",
@@ -227,20 +236,21 @@ def main() -> None:
 
     for lam, (seed, best, model) in best_per_lambda.items():
         pred = predict_proba(model, Xva).argmax(1)
-        cm = pd.DataFrame(confusion_matrix(yva, pred, labels=[0, 1, 2]),
-                          index=[f"true {c}" for c in CLASSES],
-                          columns=[f"pred {c}" for c in CLASSES])
+        cm = pd.DataFrame(confusion_matrix(yva, pred, labels=labels),
+                          index=[f"true {c}" for c in classes],
+                          columns=[f"pred {c}" for c in classes])
         lines += [f"Best seed for lambda={lam}: seed {seed}, epoch {best['epoch']}, "
                   f"macro-F1 {best['macro_f1']:.3f}", cm.to_string(), ""]
         torch.save(model.state_dict(), out / "models" / f"lstm_lambda_{lam}_seed_{seed}.pt")
 
-    cm = pd.DataFrame(confusion_matrix(yva, prev_va, labels=[0, 1, 2]),
-                      index=[f"true {c}" for c in CLASSES], columns=[f"pred {c}" for c in CLASSES])
+    cm = pd.DataFrame(confusion_matrix(yva, prev_va, labels=labels),
+                      index=[f"true {c}" for c in classes], columns=[f"pred {c}" for c in classes])
     lines += ["Persistence baseline confusion matrix", cm.to_string()]
     text = "\n".join(lines)
     (out / "validation_summary.txt").write_text(text + "\n", encoding="utf-8")
     (out / "config.json").write_text(json.dumps(
         {"dataset": Path(data_path).name, "n_inputs": int(data["X_train"].shape[2]),
+         **({"classes": classes} if classes != CLASSES else {}),
          "hidden": HIDDEN, "dropout": DROPOUT, "lr": LR, "batch": BATCH, "epochs": EPOCHS,
          "lambdas": LAMBDAS, "seeds": SEEDS, "selection": "best validation macro-F1"}, indent=2))
     print(text)

@@ -1,0 +1,49 @@
+Tomorrow's regime on the team's 90-day split (team_split.py): 4 coins x 7 seeds.
+Mean over seeds; macro-F1 range in brackets. Caught / false / switches: totals over the 7 seeds.
+Forecaster: chosen variant per seed. LSTM: regime LSTM chosen on validation, best-validation seed.
+
+Validation days:
+coin       model            macro-F1  F1 Distress  F1 Rally caught / false / switches  top 3n  Brier
+ btc Persistence 0.872 (0.830-0.930)        0.758     0.789               0 / 0 / 520    42.7 0.1179
+ btc  Forecaster 0.880 (0.835-0.942)        0.765     0.792             43 / 10 / 520    65.9 0.0816
+ btc        LSTM 0.868 (0.829-0.922)        0.754     0.786             68 / 81 / 520    57.6 0.1027
+ eth Persistence 0.866 (0.830-0.907)        0.751     0.781               0 / 0 / 441    38.7 0.1035
+ eth  Forecaster 0.874 (0.837-0.920)        0.755     0.787             49 / 18 / 441    53.9 0.0726
+ eth        LSTM 0.865 (0.825-0.906)        0.746     0.790             46 / 62 / 441    46.0 0.1023
+ ltc Persistence 0.862 (0.819-0.931)        0.747     0.760               0 / 0 / 431    28.1 0.0977
+ ltc  Forecaster 0.870 (0.822-0.943)        0.752     0.764              36 / 8 / 431    53.6 0.0685
+ ltc        LSTM 0.863 (0.825-0.932)        0.745     0.770             41 / 44 / 431    45.3 0.0857
+ xmr Persistence 0.870 (0.838-0.912)        0.776     0.763               0 / 0 / 519    39.3 0.1213
+ xmr  Forecaster 0.877 (0.840-0.919)        0.783     0.764              36 / 8 / 519    62.6 0.0871
+ xmr        LSTM 0.862 (0.833-0.898)        0.755     0.763             65 / 96 / 519    54.9 0.1068
+
+All coins: Persistence 0 caught, 0 false of 1911; Forecaster 164 caught, 44 false of 1911; LSTM 220 caught, 283 false of 1911
+
+Test days:
+coin       model            macro-F1  F1 Distress  F1 Rally caught / false / switches  top 3n  Brier
+ btc Persistence 0.865 (0.834-0.888)        0.774     0.749               0 / 0 / 471    34.1 0.1068
+ btc  Forecaster 0.872 (0.843-0.896)        0.778     0.751             46 / 12 / 471    58.6 0.0740
+ btc        LSTM 0.843 (0.805-0.884)        0.751     0.736            37 / 129 / 471    47.9 0.1024
+ eth Persistence 0.874 (0.830-0.899)        0.775     0.791               0 / 0 / 506    32.3 0.1147
+ eth  Forecaster 0.883 (0.840-0.908)        0.779     0.798             60 / 15 / 506    62.3 0.0789
+ eth        LSTM 0.846 (0.803-0.890)        0.725     0.773            40 / 144 / 506    49.0 0.1222
+ ltc Persistence 0.875 (0.833-0.896)        0.787     0.784               0 / 0 / 471    30.1 0.1068
+ ltc  Forecaster 0.883 (0.838-0.902)        0.793     0.787             53 / 15 / 471    58.3 0.0730
+ ltc        LSTM 0.866 (0.822-0.894)        0.766     0.779             31 / 68 / 471    47.1 0.0972
+ xmr Persistence 0.857 (0.817-0.895)        0.753     0.738               0 / 0 / 511    41.1 0.1159
+ xmr  Forecaster 0.865 (0.822-0.899)        0.755     0.743              39 / 4 / 511    65.7 0.0786
+ xmr        LSTM 0.845 (0.800-0.893)        0.712     0.754            82 / 130 / 511    57.7 0.0974
+
+All coins: Persistence 0 caught, 0 false of 1959; Forecaster 198 caught, 46 false of 1959; LSTM 190 caught, 471 false of 1959
+
+Target days per regime and switches (mean over seeds):
+                 Low  High  Distress  Rally  switches
+set        coin                                      
+test       btc   167   221       130    113        67
+           eth   130   224       133    143        72
+           ltc   132   233       130    135        67
+           xmr   120   258       133    119        73
+validation btc   146   226       123    134        74
+           eth   189   188       118    117        63
+           ltc   167   237       109    117        62
+           xmr   155   177       149    132        74
