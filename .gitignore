@@ -7,6 +7,10 @@ data_preprocessing/test_crypto_matter.py
 # files tracked before this rule stay tracked
 data_preprocessing/data/*
 !data_preprocessing/data/snapshot_days.csv
+# shared coin files for the other models (built by prepare_coin.py)
+!data_preprocessing/data/eth_daily_date_fixed_filled.csv
+!data_preprocessing/data/ltc_daily_date_fixed_filled.csv
+!data_preprocessing/data/xmr_daily_date_fixed_filled.csv
 # Paper 3: rebuilt by paper3_regime_lstm/run.py (datasets; labels hold CM prices)
 paper3_regime_lstm/outputs/**/*.npz
 paper3_regime_lstm/outputs/**/*_regimes.csv

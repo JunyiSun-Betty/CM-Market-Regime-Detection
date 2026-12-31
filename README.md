@@ -59,6 +59,18 @@ The evidence for the date shift comes from `check_cm_dates.py` on the `paper2-ma
 too far (e.g. the 2019-01-10 crash onto 2019-01-09). It differs from the team file on those 21 closes and on
 the 30-day features of the following 30 days. The team may switch to it; Paper 3 uses it.
 
+**Shared files for the other coins.** `data/eth_daily_date_fixed_filled.csv`, `data/ltc_daily_date_fixed_filled.csv`
+and `data/xmr_daily_date_fixed_filled.csv`, built by `prepare_coin.py` (date fix, snapshot days, Yahoo fill),
+so they are prepared like `btc_daily_snapshot_fixed.csv`, not like the team BTC file. Same columns as the
+team BTC file (by name), plus `volatility_returns_used` (one-day returns in the 30-day volatility window) and
+`snapshot_removed` (1 on the snapshot days). All end on 2026-10-31.
+
+| Coin | First row | First usable date | Note |
+| --- | --- | --- | --- |
+| ETH | 2015-08-07 | 2017-12-02 | gaps before 2017-11-09 (no Yahoo history to fill them) |
+| LTC | 2013-04-29 | 2014-04-28 | |
+| XMR | 2014-05-21 | 2017-12-02 | gaps before 2017-11-09 |
+
 ## Branches
 
 Each model is developed on its own branch and merged into `main` by pull request. The shared data layer
