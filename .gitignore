@@ -3,11 +3,11 @@
 __pycache__/
 *.py[cod]
 data_preprocessing/test_crypto_matter.py
-# Crypto Matter data stays out of git (rebuild with data_preprocessing/prepare_coin.py);
-# files tracked before this rule stay tracked
+# Crypto Matter data stays out of git (rebuild with data_preprocessing/prepare_coin.py),
+# except the shared coin files and the column definitions
 data_preprocessing/data/*
-!data_preprocessing/data/snapshot_days.csv
-# shared coin files for the other models (built by prepare_coin.py)
+!data_preprocessing/data/btc_daily_snapshot_fixed.csv
+!data_preprocessing/data/btc_daily_preprocessed.metadata.json
 !data_preprocessing/data/eth_daily_date_fixed_filled.csv
 !data_preprocessing/data/ltc_daily_date_fixed_filled.csv
 !data_preprocessing/data/xmr_daily_date_fixed_filled.csv
