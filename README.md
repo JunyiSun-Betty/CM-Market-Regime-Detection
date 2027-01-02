@@ -9,7 +9,7 @@ This branch contains the Paper 4 model of the regime detection project: hidden M
 | Folder | Content |
 |---|---|
 | `data_split/` | Random data split into blocks, with seven seeds |
-| `data_preparation/` | Download, check and correct the daily data |
+| `data_preparation/` | Earlier own data preparation, replaced by the common group data |
 | `model_hmm/` | Model input and the functions used by the model notebooks |
 | `model_hmm/random_split/` | **Main results:** four coins, random split into 90-day blocks |
 | `model_hmm/rolling_window/` | Earlier approach of the paper: Bitcoin only, chronological test with a rolling window |
@@ -32,12 +32,16 @@ This branch contains the Paper 4 model of the regime detection project: hidden M
 
 ## How to Run
 
-1. `fetch_cm_data.py`, `data_check.ipynb`, `data_prep.ipynb`
+1. Place the four common coin files (branch `regime-lstm`, folder `data_preprocessing/data/`) in `data_preparation/clean/group_input/`
 2. `paper4_model_data.ipynb`
 3. `hmm_gwn_random_split.ipynb` and `hmm_ar1_random_split.ipynb`
 4. `hmm_compare_random_split.ipynb`
 
 The API key is read from the environment variable `CM_API_KEY`. The company data, the `outputs/` folders and all outputs that show prices are not included in this repository.
+
+## Data
+
+All results use the common group data, prepared by Junyi Sun: daily closes of the four coins with corrected dates and gaps filled from Yahoo Finance.
 
 ## Models
 
@@ -49,7 +53,7 @@ Both models are trained with one to five states on the training blocks and compa
 ## Main Results
 
 - **Selected model:** GWN-HMM with two states for all four coins, a calm and a volatile state.
-- **Test:** the volatile state has a daily volatility of 6.77% to 8.79%, compared with 1.65% to 2.43% in the calm state.
+- **Test:** the volatile state has a daily volatility of 6.78% to 8.69%, compared with 1.65% to 2.44% in the calm state.
 - **Seven random splits:** two states are better than a model without regimes for every seed and every coin.
 - **Seeds 1 and 2:** with 90-day blocks, one volatility level is missing in the test set of seed 1 and in the validation set of seed 2.
 - **Limitation:** the model separates calm and volatile days, but it does not show whether the market rises or falls. `p_bull` stays close to 0.5.
